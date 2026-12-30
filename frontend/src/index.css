@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ivory: #FFF8E7;
+  --color-lotus: #D98BA0;
+  --color-saffron: #E8A34B;
+  --color-maroon: #803D45;
+  --color-peacock: #28665B;
+  --color-dark-brown: #392B25;
+}
+
+body {
+  font-family: 'Inter', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+  background-color: #FFF8E7;
+  color: #392B25;
+}

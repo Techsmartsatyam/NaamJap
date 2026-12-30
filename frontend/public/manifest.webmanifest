@@ -1,0 +1,16 @@
+{
+  "name": "Radha Naam — Digital Naam Jap",
+  "short_name": "Radha Naam",
+  "description": "Digital Naam Jap and Spiritual Knowledge Platform (Demo v0.1)",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFF8E7",
+  "theme_color": "#803D45",
+  "icons": [
+    {
+      "src": "/lotus.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
