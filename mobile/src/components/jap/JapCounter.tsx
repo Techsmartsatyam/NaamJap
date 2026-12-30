@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text } from 'react-native';
-import { theme } from '../../theme/theme';
+import { useThemeStore } from '../../theme/themeStore';
 
 interface JapCounterProps {
   count: number;
@@ -15,55 +15,60 @@ export function JapCounter({
   mantraDevanagari,
   onIncrement,
 }: JapCounterProps) {
+  const palette = useThemeStore((s) => s.palette);
+
   return (
     <Pressable
       onPress={onIncrement}
       accessibilityRole="button"
       accessibilityLabel={`Tap to count ${mantraLabel}. Current count ${count}`}
-      style={({ pressed }) => [styles.circle, pressed && styles.circlePressed]}
+      style={({ pressed }) => [
+        styles.circle,
+        {
+          backgroundColor: pressed ? palette.cardAlt : palette.card,
+          borderColor: palette.primary,
+          shadowColor: palette.text,
+        },
+        pressed && styles.circlePressed,
+      ]}
     >
-      <Text style={styles.devanagari}>{mantraDevanagari}</Text>
-      <Text style={styles.count}>{count}</Text>
-      <Text style={styles.hint}>TAP TO COUNT</Text>
+      <Text style={[styles.devanagari, { color: palette.secondary }]}>{mantraDevanagari}</Text>
+      <Text style={[styles.count, { color: palette.primary }]}>{count}</Text>
+      <Text style={[styles.hint, { color: palette.subtleText }]}>TAP TO COUNT</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   circle: {
-    width: 210,
-    height: 210,
-    borderRadius: 105,
-    backgroundColor: theme.colors.ivoryCard,
-    borderWidth: 4,
-    borderColor: theme.colors.maroon,
+    width: 186,
+    height: 186,
+    borderRadius: 93,
+    borderWidth: 3.5,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: theme.colors.darkBrown,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
+    shadowOpacity: 0.1,
     shadowRadius: 8,
     elevation: 4,
   },
   circlePressed: {
     transform: [{ scale: 0.96 }],
-    backgroundColor: '#FBF0D9',
   },
   devanagari: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '600',
-    color: theme.colors.peacockGreen,
-    marginBottom: 4,
+    marginBottom: 2,
   },
   count: {
-    ...theme.typography.counter,
-    color: theme.colors.maroon,
+    fontSize: 48,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   hint: {
-    fontSize: 11,
-    fontWeight: '600',
+    fontSize: 10,
+    fontWeight: '700',
     letterSpacing: 1.2,
-    color: theme.colors.subtleText,
-    marginTop: 6,
+    marginTop: 4,
   },
 });

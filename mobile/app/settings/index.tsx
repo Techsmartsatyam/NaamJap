@@ -1,66 +1,154 @@
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { useAuthStore } from '../../src/features/auth/authStore';
 import { useJapStore } from '../../src/features/jap/japStore';
-import { theme } from '../../src/theme/theme';
+import { THEMES, type ThemeId } from '../../src/theme/colors';
+import { useThemeStore } from '../../src/theme/themeStore';
+
+const THEME_LIST: ThemeId[] = ['vrindavan_ivory', 'sandhya_dark', 'radha_lavender'];
 
 export default function SettingsScreen() {
+  const router = useRouter();
   const { hapticsEnabled, toggleHaptics, initialized, error } = useJapStore();
+  const { themeId, palette, setTheme } = useThemeStore();
+  const { status: authStatus, user, logout } = useAuthStore();
 
   return (
-    <View style={styles.container}>
-      <View style={styles.card}>
+    <ScrollView
+      style={[styles.container, { backgroundColor: palette.background }]}
+      contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
+    >
+      {/* Account */}
+      <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
+        <Text style={[styles.title, { color: palette.primary }]}>Account</Text>
+        {authStatus === 'authenticated' ? (
+          <View style={styles.row}>
+            <View style={styles.textCol}>
+              <Text style={[styles.subtitle, { color: palette.text, fontWeight: '600' }]}>
+                {user?.name || 'Signed-in Devotee'}
+              </Text>
+              {user?.email ? (
+                <Text style={[styles.subtitle, { color: palette.subtleText }]}>{user.email}</Text>
+              ) : null}
+            </View>
+            <Pressable
+              onPress={() => void logout()}
+              style={[styles.authBtn, { borderColor: palette.primary }]}
+            >
+              <Text style={[styles.authBtnText, { color: palette.primary }]}>Logout</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <View style={styles.row}>
+            <Text style={[styles.subtitle, { color: palette.subtleText, flex: 1 }]}>
+              Guest Mode (local SQLite only)
+            </Text>
+            <Pressable
+              onPress={() => router.push('/auth/login')}
+              style={[styles.authBtn, { borderColor: palette.primary }]}
+            >
+              <Text style={[styles.authBtnText, { color: palette.primary }]}>Login</Text>
+            </Pressable>
+          </View>
+        )}
+      </View>
+
+      {/* Theme Selector */}
+      <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
+        <Text style={[styles.title, { color: palette.primary }]}>App & Naam Jap Theme</Text>
+        <Text style={[styles.subtitle, { color: palette.subtleText, marginBottom: 12 }]}>
+          Select a devotional palette. Your choice is saved locally.
+        </Text>
+        <View style={styles.themeList}>
+          {THEME_LIST.map((id) => {
+            const item = THEMES[id];
+            const selected = themeId === id;
+            return (
+              <Pressable
+                key={id}
+                onPress={() => void setTheme(id)}
+                style={[
+                  styles.themeOption,
+                  {
+                    backgroundColor: item.background,
+                    borderColor: selected ? palette.primary : item.border,
+                    borderWidth: selected ? 2 : 1,
+                  },
+                ]}
+              >
+                <View style={styles.themeLeft}>
+                  <View style={[styles.swatch, { backgroundColor: item.primary }]} />
+                  <Text style={[styles.themeName, { color: item.text }]}>{item.name}</Text>
+                </View>
+                {selected && (
+                  <Ionicons name="checkmark-circle" size={20} color={palette.primary} />
+                )}
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+
+      {/* Haptics */}
+      <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
         <View style={styles.row}>
           <View style={styles.textCol}>
-            <Text style={styles.title}>Haptic Feedback</Text>
-            <Text style={styles.subtitle}>
+            <Text style={[styles.title, { color: palette.primary }]}>Haptic Feedback</Text>
+            <Text style={[styles.subtitle, { color: palette.subtleText }]}>
               Gentle vibration on each Jap tap and stronger feedback on 108-bead completion.
             </Text>
           </View>
           <Switch
             value={hapticsEnabled}
             onValueChange={toggleHaptics}
-            trackColor={{ false: theme.colors.border, true: theme.colors.peacockGreen }}
-            thumbColor={theme.colors.ivoryCard}
+            trackColor={{ false: palette.border, true: palette.secondary }}
+            thumbColor={palette.card}
           />
         </View>
       </View>
 
-      <View style={styles.card}>
-        <Text style={styles.title}>Offline SQLite Storage</Text>
-        <Text style={styles.subtitle}>
-          Status: {initialized ? (error ? `Error: ${error}` : 'Initialized & Active') : 'Loading...'}
+      {/* SQLite Status */}
+      <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
+        <Text style={[styles.title, { color: palette.primary }]}>Offline SQLite Storage</Text>
+        <Text style={[styles.subtitle, { color: palette.subtleText }]}>
+          Status:{' '}
+          {initialized ? (error ? `Error: ${error}` : 'Initialized & Active') : 'Loading...'}
         </Text>
       </View>
 
-      <View style={styles.card}>
-        <Text style={styles.title}>Hardware Volume Button</Text>
-        <Text style={styles.subtitle}>
-          Not included in Phase 1. Physical Android volume-button counting requires a custom Kotlin
-          Expo native module and development build, planned for a later phase.
+      {/* Hardware Volume Notice */}
+      <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
+        <Text style={[styles.title, { color: palette.primary }]}>Hardware Volume Button</Text>
+        <Text style={[styles.subtitle, { color: palette.subtleText }]}>
+          Planned for a later phase. Physical Android volume-button counting requires a custom
+          Kotlin Expo native module and development build.
         </Text>
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: theme.colors.ivory,
-    padding: theme.spacing.md,
-    gap: theme.spacing.md,
+  },
+  content: {
+    padding: 16,
+    gap: 14,
+    paddingBottom: 28,
   },
   card: {
-    backgroundColor: theme.colors.ivoryCard,
-    borderRadius: theme.radius.lg,
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: theme.colors.border,
-    padding: theme.spacing.md,
+    padding: 16,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: theme.spacing.md,
+    gap: 14,
   },
   textCol: {
     flex: 1,
@@ -68,12 +156,44 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 16,
     fontWeight: '600',
-    color: theme.colors.maroon,
     marginBottom: 4,
   },
   subtitle: {
     fontSize: 13,
-    color: theme.colors.subtleText,
     lineHeight: 18,
+  },
+  themeList: {
+    gap: 10,
+  },
+  themeOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 12,
+    borderRadius: 14,
+  },
+  themeLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  swatch: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+  },
+  themeName: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  authBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  authBtnText: {
+    fontSize: 13,
+    fontWeight: '600',
   },
 });

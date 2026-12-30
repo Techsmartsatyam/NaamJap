@@ -140,7 +140,17 @@ export interface AiFeedback {
   timestamp: string;
 }
 
+export interface UserRecord {
+  id: string;
+  name: string;
+  email: string;
+  passwordHash: string;
+  role: 'user' | 'admin';
+  createdAt: string;
+}
+
 export interface DatabaseSchema {
+  users?: UserRecord[];
   granths: Granth[];
   chapters: Chapter[];
   verses: Verse[];

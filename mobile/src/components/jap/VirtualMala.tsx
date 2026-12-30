@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import { theme } from '../../theme/theme';
+import { useThemeStore } from '../../theme/themeStore';
 import { MALA_BEAD_COUNT } from '../../utils/constants';
 
 interface VirtualMalaProps {
@@ -13,9 +13,10 @@ export const VirtualMala = React.memo(function VirtualMala({
   currentBead,
   completedRounds,
 }: VirtualMalaProps) {
-  const size = 240;
+  const palette = useThemeStore((s) => s.palette);
+  const size = 216;
   const center = size / 2;
-  const radius = 98;
+  const radius = 88;
 
   const beads = useMemo(() => {
     return Array.from({ length: MALA_BEAD_COUNT }, (_, i) => {
@@ -30,15 +31,15 @@ export const VirtualMala = React.memo(function VirtualMala({
 
   return (
     <View style={styles.container}>
-      <View style={styles.svgWrapper}>
+      <View style={[styles.svgWrapper, { width: size, height: size }]}>
         <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
           <Circle
             cx={center}
             cy={center}
-            r={radius - 14}
+            r={radius - 13}
             fill="none"
-            stroke={theme.colors.saffron}
-            strokeOpacity={0.25}
+            stroke={palette.accent}
+            strokeOpacity={0.28}
             strokeWidth={1}
           />
           {beads.map((b) => {
@@ -49,29 +50,29 @@ export const VirtualMala = React.memo(function VirtualMala({
                 key={b.index}
                 cx={b.x}
                 cy={b.y}
-                r={isCurrent ? 4.2 : 2.3}
+                r={isCurrent ? 4 : 2.1}
                 fill={
                   isCurrent
-                    ? theme.colors.maroon
+                    ? palette.primary
                     : isDone
-                      ? theme.colors.saffron
-                      : theme.colors.lotusPink
+                      ? palette.accent
+                      : palette.lotus
                 }
                 fillOpacity={isCurrent || isDone ? 1 : 0.35}
               />
             );
           })}
           {/* Meru bead at top */}
-          <Circle cx={center} cy={center - radius - 8} r={5} fill={theme.colors.peacockGreen} />
+          <Circle cx={center} cy={center - radius - 8} r={4.5} fill={palette.secondary} />
         </Svg>
 
         <View style={styles.centerLabel} pointerEvents="none">
-          <Text style={styles.labelCaption}>MALA PROGRESS</Text>
-          <Text style={styles.beadCount}>
+          <Text style={[styles.labelCaption, { color: palette.subtleText }]}>MALA PROGRESS</Text>
+          <Text style={[styles.beadCount, { color: palette.primary }]}>
             {currentBead} / {MALA_BEAD_COUNT}
           </Text>
-          <Text style={styles.roundsText}>
-            {completedRounds} {completedRounds === 1 ? 'Round' : 'Rounds'} Completed
+          <Text style={[styles.roundsText, { color: palette.secondary }]}>
+            {completedRounds} {completedRounds === 1 ? 'Round' : 'Rounds'}
           </Text>
         </View>
       </View>
@@ -85,8 +86,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   svgWrapper: {
-    width: 240,
-    height: 240,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -98,18 +97,15 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '600',
     letterSpacing: 1,
-    color: theme.colors.subtleText,
   },
   beadCount: {
-    fontSize: 26,
+    fontSize: 24,
     fontWeight: '700',
-    color: theme.colors.maroon,
     marginTop: 2,
   },
   roundsText: {
     fontSize: 12,
     fontWeight: '600',
-    color: theme.colors.peacockGreen,
     marginTop: 2,
   },
 });

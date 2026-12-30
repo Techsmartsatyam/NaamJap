@@ -1,6 +1,7 @@
+import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
-import { theme } from '../../theme/theme';
+import { useThemeStore } from '../../theme/themeStore';
 
 interface CounterControlsProps {
   canUndo: boolean;
@@ -9,6 +10,8 @@ interface CounterControlsProps {
 }
 
 export function CounterControls({ canUndo, onUndo, onReset }: CounterControlsProps) {
+  const palette = useThemeStore((s) => s.palette);
+
   const handleResetPress = () => {
     Alert.alert(
       'Reset Session Count?',
@@ -25,20 +28,31 @@ export function CounterControls({ canUndo, onUndo, onReset }: CounterControlsPro
       <Pressable
         onPress={onUndo}
         disabled={!canUndo}
+        accessibilityRole="button"
+        accessibilityLabel="Undo last increment"
         style={({ pressed }) => [
           styles.button,
+          { backgroundColor: palette.card, borderColor: palette.border },
           !canUndo && styles.buttonDisabled,
           pressed && styles.buttonPressed,
         ]}
       >
-        <Text style={styles.buttonText}>Undo</Text>
+        <Ionicons name="arrow-undo-outline" size={16} color={palette.text} />
+        <Text style={[styles.buttonText, { color: palette.text }]}>Undo</Text>
       </Pressable>
 
       <Pressable
         onPress={handleResetPress}
-        style={({ pressed }) => [styles.button, styles.resetButton, pressed && styles.buttonPressed]}
+        accessibilityRole="button"
+        accessibilityLabel="Reset session counter"
+        style={({ pressed }) => [
+          styles.button,
+          { backgroundColor: palette.card, borderColor: palette.primary },
+          pressed && styles.buttonPressed,
+        ]}
       >
-        <Text style={[styles.buttonText, styles.resetText]}>Reset Session</Text>
+        <Ionicons name="refresh-outline" size={16} color={palette.primary} />
+        <Text style={[styles.buttonText, { color: palette.primary }]}>Reset Session</Text>
       </Pressable>
     </View>
   );
@@ -47,22 +61,20 @@ export function CounterControls({ canUndo, onUndo, onReset }: CounterControlsPro
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    gap: theme.spacing.md,
+    gap: 12,
     justifyContent: 'center',
   },
   button: {
-    paddingHorizontal: theme.spacing.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 18,
     paddingVertical: 10,
-    borderRadius: theme.radius.md,
-    backgroundColor: theme.colors.ivoryCard,
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  resetButton: {
-    borderColor: theme.colors.maroon,
   },
   buttonDisabled: {
-    opacity: 0.45,
+    opacity: 0.4,
   },
   buttonPressed: {
     opacity: 0.8,
@@ -70,9 +82,5 @@ const styles = StyleSheet.create({
   buttonText: {
     fontSize: 14,
     fontWeight: '600',
-    color: theme.colors.darkBrown,
-  },
-  resetText: {
-    color: theme.colors.maroon,
   },
 });

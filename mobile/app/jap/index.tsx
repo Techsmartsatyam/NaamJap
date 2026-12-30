@@ -1,15 +1,21 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useCallback, useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SaveRecordAuthModal } from '../../src/components/auth/SaveRecordAuthModal';
 import { CounterControls } from '../../src/components/jap/CounterControls';
 import { JapCounter } from '../../src/components/jap/JapCounter';
 import { JapProgress } from '../../src/components/jap/JapProgress';
 import { VirtualMala } from '../../src/components/jap/VirtualMala';
+import { useAuthStore } from '../../src/features/auth/authStore';
 import { calculateMalaState } from '../../src/features/jap/japLogic';
 import { useJapStore } from '../../src/features/jap/japStore';
 import { useHaptics } from '../../src/hooks/useHaptics';
-import { theme } from '../../src/theme/theme';
+import { useVolumeUpJap } from '../../src/hooks/useVolumeUpJap';
+import { useThemeStore } from '../../src/theme/themeStore';
 import { DEFAULT_MANTRAS } from '../../src/utils/constants';
 
 export default function NaamJapScreen() {
+  const palette = useThemeStore((s) => s.palette);
   const {
     mantraId,
     japCount,
@@ -27,7 +33,7 @@ export default function NaamJapScreen() {
   const activeMantra = DEFAULT_MANTRAS.find((m) => m.id === mantraId) || DEFAULT_MANTRAS[0];
   const mala = calculateMalaState(japCount, japCount);
 
-  const handleIncrement = () => {
+  const handleIncrement = useCallback(() => {
     const { accepted, justCompletedRound } = increment();
     if (!accepted) return;
     if (justCompletedRound) {
@@ -35,10 +41,27 @@ export default function NaamJapScreen() {
     } else {
       triggerLight();
     }
+  }, [increment, triggerLight, triggerRoundComplete]);
+
+  const { isNativeSupported } = useVolumeUpJap(handleIncrement);
+  const { status: authStatus, syncCurrentJapToAccount } = useAuthStore();
+  const [authModalVisible, setAuthModalVisible] = useState(false);
+
+  const handleSaveOnline = async () => {
+    if (authStatus !== 'authenticated') {
+      setAuthModalVisible(true);
+      return;
+    }
+    const res = await syncCurrentJapToAccount();
+    Alert.alert(res.ok ? 'Saved' : 'Sync Notice', res.message);
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={[styles.container, { backgroundColor: palette.background }]}
+      contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
+    >
       {/* Mantra Selector */}
       <ScrollView
         horizontal
@@ -51,9 +74,20 @@ export default function NaamJapScreen() {
             <Pressable
               key={m.id}
               onPress={() => void selectMantra(m.id)}
-              style={[styles.mantraChip, active && styles.mantraChipActive]}
+              style={[
+                styles.mantraChip,
+                {
+                  backgroundColor: active ? palette.primary : palette.card,
+                  borderColor: active ? palette.primary : palette.border,
+                },
+              ]}
             >
-              <Text style={[styles.mantraChipText, active && styles.mantraChipTextActive]}>
+              <Text
+                style={[
+                  styles.mantraChipText,
+                  { color: active ? palette.heroText : palette.text },
+                ]}
+              >
                 {m.label}
               </Text>
             </Pressable>
@@ -86,9 +120,38 @@ export default function NaamJapScreen() {
       />
 
       {/* 108-Bead Virtual Mala */}
-      <View style={styles.malaCard}>
+      <View
+        style={[
+          styles.malaCard,
+          { backgroundColor: palette.card, borderColor: palette.border },
+        ]}
+      >
         <VirtualMala currentBead={mala.currentBead} completedRounds={completedRounds} />
       </View>
+
+      <Pressable
+        onPress={() => void handleSaveOnline()}
+        style={[
+          styles.syncButton,
+          { backgroundColor: palette.card, borderColor: palette.secondary },
+        ]}
+      >
+        <Ionicons name="cloud-upload-outline" size={16} color={palette.secondary} />
+        <Text style={[styles.syncButtonText, { color: palette.secondary }]}>
+          Save Records to Account
+        </Text>
+      </Pressable>
+
+      <Text style={[styles.volumeNote, { color: palette.subtleText }]}>
+        {isNativeSupported
+          ? 'Physical Volume Up button active on this screen.'
+          : 'Physical Volume Up requires an Android Development Build (not supported in Expo Go).'}
+      </Text>
+
+      <SaveRecordAuthModal
+        visible={authModalVisible}
+        onClose={() => setAuthModalVisible(false)}
+      />
     </ScrollView>
   );
 }
@@ -96,49 +159,54 @@ export default function NaamJapScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: theme.colors.ivory,
   },
   content: {
-    padding: theme.spacing.md,
-    gap: theme.spacing.lg,
+    padding: 16,
+    gap: 16,
     alignItems: 'center',
+    paddingBottom: 28,
   },
   mantraRow: {
-    gap: theme.spacing.sm,
-    paddingVertical: 4,
+    gap: 8,
+    paddingVertical: 2,
   },
   mantraChip: {
     paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: theme.radius.full,
-    backgroundColor: theme.colors.ivoryCard,
+    borderRadius: 999,
     borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  mantraChipActive: {
-    backgroundColor: theme.colors.maroon,
-    borderColor: theme.colors.maroon,
   },
   mantraChipText: {
     fontSize: 13,
     fontWeight: '600',
-    color: theme.colors.darkBrown,
-  },
-  mantraChipTextActive: {
-    color: theme.colors.ivory,
   },
   centerBlock: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: theme.spacing.sm,
+    paddingVertical: 4,
   },
   malaCard: {
-    backgroundColor: theme.colors.ivoryCard,
-    borderRadius: theme.radius.lg,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: theme.colors.border,
-    padding: theme.spacing.md,
+    padding: 14,
     width: '100%',
     alignItems: 'center',
+  },
+  volumeNote: {
+    fontSize: 11,
+    textAlign: 'center',
+  },
+  syncButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 18,
+    paddingVertical: 11,
+    borderRadius: 14,
+    borderWidth: 1,
+  },
+  syncButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
   },
 });

@@ -1,7 +1,15 @@
 import { z } from 'zod';
 
-export const loginSchema = z.object({
+export const registerSchema = z.object({
   name: z.string().trim().min(2).max(60),
+  email: z.string().trim().email().max(120),
+  password: z.string().min(6).max(100),
+});
+
+export const loginSchema = z.object({
+  email: z.string().trim().email().optional(),
+  password: z.string().min(1).optional(),
+  name: z.string().trim().min(2).max(60).optional(),
   role: z.enum(['user', 'admin']).default('user'),
   adminPasscode: z.string().optional(),
 });

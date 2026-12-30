@@ -1,0 +1,148 @@
+import * as SecureStore from 'expo-secure-store';
+import { create } from 'zustand';
+import { japRepository } from '../../database/japRepository';
+import { authService, type AuthUser } from '../../services/authService';
+import { useJapStore } from '../jap/japStore';
+
+const TOKEN_KEY = 'radha_naam_auth_token';
+const AUTH_MODE_KEY = 'auth_mode';
+
+export type AuthStatus = 'loading' | 'authenticated' | 'guest' | 'unauthenticated';
+
+interface AuthStoreState {
+  status: AuthStatus;
+  user: AuthUser | null;
+  token: string | null;
+  submitting: boolean;
+  error: string | null;
+  syncMessage: string | null;
+
+  restoreSession: () => Promise<void>;
+  continueAsGuest: () => Promise<void>;
+  login: (email: string, password: string) => Promise<boolean>;
+  register: (name: string, email: string, password: string) => Promise<boolean>;
+  logout: () => Promise<void>;
+  syncCurrentJapToAccount: () => Promise<{ ok: boolean; message: string }>;
+  clearError: () => void;
+}
+
+export const useAuthStore = create<AuthStoreState>((set, get) => ({
+  status: 'loading',
+  user: null,
+  token: null,
+  submitting: false,
+  error: null,
+  syncMessage: null,
+
+  clearError: () => set({ error: null }),
+
+  restoreSession: async () => {
+    try {
+      const token = await SecureStore.getItemAsync(TOKEN_KEY);
+      if (token) {
+        try {
+          const { user } = await authService.me(token);
+          set({ status: 'authenticated', user, token, error: null });
+          return;
+        } catch (err) {
+          const status = (err as Error & { status?: number }).status;
+          if (status === 401 || status === 403) {
+            await SecureStore.deleteItemAsync(TOKEN_KEY);
+            set({ status: 'unauthenticated', user: null, token: null });
+            return;
+          }
+          // Network offline: keep token and allow authenticated offline use
+          set({ status: 'authenticated', token, error: null });
+          return;
+        }
+      }
+
+      const mode = await japRepository.getPreference(AUTH_MODE_KEY);
+      if (mode === 'guest') {
+        set({ status: 'guest', user: null, token: null });
+      } else {
+        set({ status: 'unauthenticated', user: null, token: null });
+      }
+    } catch {
+      set({ status: 'unauthenticated', user: null, token: null });
+    }
+  },
+
+  continueAsGuest: async () => {
+    await japRepository.setPreference(AUTH_MODE_KEY, 'guest');
+    set({ status: 'guest', user: null, token: null, error: null });
+  },
+
+  login: async (email, password) => {
+    set({ submitting: true, error: null });
+    try {
+      const { user, token } = await authService.login(email.trim(), password);
+      await SecureStore.setItemAsync(TOKEN_KEY, token);
+      await japRepository.setPreference(AUTH_MODE_KEY, 'authenticated');
+      set({ status: 'authenticated', user, token, submitting: false, error: null });
+      void get().syncCurrentJapToAccount();
+      return true;
+    } catch (err) {
+      set({
+        submitting: false,
+        error: err instanceof Error ? err.message : 'Unable to sign in',
+      });
+      return false;
+    }
+  },
+
+  register: async (name, email, password) => {
+    set({ submitting: true, error: null });
+    try {
+      const { user, token } = await authService.register(name.trim(), email.trim(), password);
+      await SecureStore.setItemAsync(TOKEN_KEY, token);
+      await japRepository.setPreference(AUTH_MODE_KEY, 'authenticated');
+      set({ status: 'authenticated', user, token, submitting: false, error: null });
+      void get().syncCurrentJapToAccount();
+      return true;
+    } catch (err) {
+      set({
+        submitting: false,
+        error: err instanceof Error ? err.message : 'Unable to create account',
+      });
+      return false;
+    }
+  },
+
+  logout: async () => {
+    await SecureStore.deleteItemAsync(TOKEN_KEY);
+    await japRepository.setPreference(AUTH_MODE_KEY, 'unauthenticated');
+    set({ status: 'unauthenticated', user: null, token: null, error: null, syncMessage: null });
+  },
+
+  syncCurrentJapToAccount: async () => {
+    const { token, status } = get();
+    if (status !== 'authenticated' || !token) {
+      return { ok: false, message: 'Sign in required to save records online.' };
+    }
+    const jap = useJapStore.getState();
+    if (jap.japCount <= 0) {
+      return { ok: true, message: 'Account is up to date.' };
+    }
+    try {
+      const res = await authService.syncJapEvents(token, [
+        {
+          eventId: `sync-${jap.sessionId || 'local'}-${jap.japCount}`,
+          mantraId: jap.mantraId,
+          delta: jap.japCount,
+          timestamp: jap.lastUpdatedTime || new Date().toISOString(),
+        },
+      ]);
+      const msg =
+        res.addedCount > 0
+          ? `Saved ${jap.japCount} Jap counts to your account.`
+          : 'Your Jap records are already synced.';
+      set({ syncMessage: msg });
+      return { ok: true, message: msg };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Sync failed; local data is safe.';
+      set({ syncMessage: msg });
+      return { ok: false, message: msg };
+    }
+  },
+}));

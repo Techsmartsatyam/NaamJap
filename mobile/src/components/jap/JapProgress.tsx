@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { theme } from '../../theme/theme';
+import { useThemeStore } from '../../theme/themeStore';
 
 interface JapProgressProps {
   todayCount: number;
@@ -9,21 +9,23 @@ interface JapProgressProps {
 }
 
 export function JapProgress({ todayCount, completedRounds, currentBead }: JapProgressProps) {
+  const palette = useThemeStore((s) => s.palette);
+
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
       <View style={styles.stat}>
-        <Text style={styles.label}>Today&apos;s Jap</Text>
-        <Text style={styles.value}>{todayCount}</Text>
+        <Text style={[styles.label, { color: palette.subtleText }]}>Today&apos;s Jap</Text>
+        <Text style={[styles.value, { color: palette.primary }]}>{todayCount}</Text>
       </View>
-      <View style={styles.divider} />
+      <View style={[styles.divider, { backgroundColor: palette.border }]} />
       <View style={styles.stat}>
-        <Text style={styles.label}>Malas</Text>
-        <Text style={[styles.value, { color: theme.colors.peacockGreen }]}>{completedRounds}</Text>
+        <Text style={[styles.label, { color: palette.subtleText }]}>Malas</Text>
+        <Text style={[styles.value, { color: palette.secondary }]}>{completedRounds}</Text>
       </View>
-      <View style={styles.divider} />
+      <View style={[styles.divider, { backgroundColor: palette.border }]} />
       <View style={styles.stat}>
-        <Text style={styles.label}>Current Bead</Text>
-        <Text style={[styles.value, { color: theme.colors.saffron }]}>{currentBead}/108</Text>
+        <Text style={[styles.label, { color: palette.subtleText }]}>Bead</Text>
+        <Text style={[styles.value, { color: palette.accent }]}>{currentBead}/108</Text>
       </View>
     </View>
   );
@@ -32,12 +34,10 @@ export function JapProgress({ todayCount, completedRounds, currentBead }: JapPro
 const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
-    backgroundColor: theme.colors.ivoryCard,
-    borderRadius: theme.radius.lg,
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: theme.colors.border,
-    paddingVertical: theme.spacing.md,
-    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: 14,
+    paddingHorizontal: 8,
     width: '100%',
   },
   stat: {
@@ -46,16 +46,14 @@ const styles = StyleSheet.create({
   },
   divider: {
     width: 1,
-    backgroundColor: theme.colors.border,
   },
   label: {
     fontSize: 12,
-    color: theme.colors.subtleText,
     marginBottom: 4,
   },
   value: {
-    fontSize: 20,
+    fontSize: 19,
     fontWeight: '700',
-    color: theme.colors.maroon,
+    fontVariant: ['tabular-nums'],
   },
 });
