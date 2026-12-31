@@ -103,6 +103,8 @@ export default function RootLayout() {
         <Tabs.Screen name="auth/welcome" options={{ headerShown: false }} />
         <Tabs.Screen name="auth/login" options={{ headerShown: false }} />
         <Tabs.Screen name="auth/signup" options={{ headerShown: false }} />
+        <Tabs.Screen name="auth/mobile-login" options={{ headerShown: false }} />
+        <Tabs.Screen name="auth/verify-otp" options={{ headerShown: false }} />
       </Tabs>
     </>
   );

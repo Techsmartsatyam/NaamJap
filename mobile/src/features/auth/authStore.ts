@@ -21,6 +21,9 @@ interface AuthStoreState {
   continueAsGuest: () => Promise<void>;
   login: (email: string, password: string) => Promise<boolean>;
   register: (name: string, email: string, password: string) => Promise<boolean>;
+  sendOtp: (mobileNumber: string) => Promise<string | null>;
+  resendOtp: (mobileNumber: string) => Promise<boolean>;
+  verifyOtp: (mobileNumber: string, otp: string) => Promise<boolean>;
   logout: () => Promise<void>;
   syncCurrentJapToAccount: () => Promise<{ ok: boolean; message: string }>;
   clearError: () => void;
@@ -104,6 +107,54 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
       set({
         submitting: false,
         error: err instanceof Error ? err.message : 'Unable to create account',
+      });
+      return false;
+    }
+  },
+
+  sendOtp: async (mobileNumber) => {
+    set({ submitting: true, error: null });
+    try {
+      const res = await authService.sendOtp(mobileNumber);
+      set({ submitting: false, error: null });
+      return res.mobileNumber;
+    } catch (err) {
+      set({
+        submitting: false,
+        error: err instanceof Error ? err.message : 'Failed to send OTP',
+      });
+      return null;
+    }
+  },
+
+  resendOtp: async (mobileNumber) => {
+    set({ submitting: true, error: null });
+    try {
+      await authService.resendOtp(mobileNumber);
+      set({ submitting: false, error: null });
+      return true;
+    } catch (err) {
+      set({
+        submitting: false,
+        error: err instanceof Error ? err.message : 'Failed to resend OTP',
+      });
+      return false;
+    }
+  },
+
+  verifyOtp: async (mobileNumber, otp) => {
+    set({ submitting: true, error: null });
+    try {
+      const { user, token } = await authService.verifyOtp(mobileNumber, otp);
+      await SecureStore.setItemAsync(TOKEN_KEY, token);
+      await japRepository.setPreference(AUTH_MODE_KEY, 'authenticated');
+      set({ status: 'authenticated', user, token, submitting: false, error: null });
+      void get().syncCurrentJapToAccount();
+      return true;
+    } catch (err) {
+      set({
+        submitting: false,
+        error: err instanceof Error ? err.message : 'Invalid or expired OTP',
       });
       return false;
     }

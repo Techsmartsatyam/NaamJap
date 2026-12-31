@@ -2,6 +2,7 @@ import cors from 'cors';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
 import helmet from 'helmet';
+import { getDatabaseStatus } from './config/database.js';
 import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { adminRoutes } from './routes/adminRoutes.js';
@@ -11,7 +12,6 @@ import { contentRoutes } from './routes/contentRoutes.js';
 import { groupRoutes } from './routes/groupRoutes.js';
 import { japRoutes } from './routes/japRoutes.js';
 import { userFeaturesRoutes } from './routes/userFeaturesRoutes.js';
-import { sendSuccess } from './utils/response.js';
 
 export function createApp() {
   const app = express();
@@ -34,11 +34,20 @@ export function createApp() {
   );
 
   app.get('/api/health', (_req, res) => {
-    return sendSuccess(res, {
-      status: 'ok',
-      service: 'radha-naam-backend',
-      version: '0.1.0-demo',
-      uptimeSeconds: Math.floor(process.uptime()),
+    const database = getDatabaseStatus();
+    return res.status(200).json({
+      success: true,
+      api: 'running',
+      database,
+      message: 'OK',
+      data: {
+        status: 'ok',
+        service: 'radha-naam-backend',
+        version: '0.1.0-demo',
+        database,
+        uptimeSeconds: Math.floor(process.uptime()),
+      },
+      timestamp: new Date().toISOString(),
     });
   });
 

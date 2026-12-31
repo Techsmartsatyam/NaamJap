@@ -1,4 +1,4 @@
-import { API_BASE_URL } from '../utils/constants';
+import { API_BASE_URL, API_TIMEOUT_MS } from '../utils/constants';
 
 interface ApiEnvelope<T> {
   success: boolean;
@@ -12,18 +12,31 @@ export async function apiFetch<T>(
   options: RequestInit & { token?: string | null } = {}
 ): Promise<T> {
   const { token, headers, ...rest } = options;
-  const res = await fetch(`${API_BASE_URL}${path}`, {
-    ...rest,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(headers || {}),
-    },
-  });
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
 
-  const json = (await res.json()) as ApiEnvelope<T>;
-  if (!res.ok || !json.success) {
-    throw new Error(json.error?.message || json.message || `Request failed (${res.status})`);
+  try {
+    const res = await fetch(`${API_BASE_URL}${path}`, {
+      ...rest,
+      signal: controller.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(headers || {}),
+      },
+    });
+
+    const json = (await res.json().catch(() => ({}))) as Partial<ApiEnvelope<T>>;
+    if (!res.ok || !json.success) {
+      throw new Error(json.error?.message || json.message || `Request failed (${res.status})`);
+    }
+    return json.data as T;
+  } catch (err) {
+    if ((err as { name?: string })?.name === 'AbortError') {
+      throw new Error(`Connection timed out reaching ${API_BASE_URL}`);
+    }
+    throw err;
+  } finally {
+    clearTimeout(timeoutId);
   }
-  return json.data;
 }

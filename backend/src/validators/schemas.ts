@@ -14,6 +14,15 @@ export const loginSchema = z.object({
   adminPasscode: z.string().optional(),
 });
 
+export const sendOtpSchema = z.object({
+  mobileNumber: z.string().trim().min(10).max(16),
+});
+
+export const verifyOtpSchema = z.object({
+  mobileNumber: z.string().trim().min(10).max(16),
+  otp: z.string().trim().regex(/^\d{6}$/, 'OTP must be a 6-digit code'),
+});
+
 export const japSyncSchema = z.object({
   events: z
     .array(

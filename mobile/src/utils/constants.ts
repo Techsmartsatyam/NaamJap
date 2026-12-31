@@ -1,8 +1,12 @@
 export const MALA_BEAD_COUNT = 108;
 export const RAPID_TAP_GUARD_MS = 120;
+export const API_TIMEOUT_MS = 20000;
 
-export const API_BASE_URL =
-  process.env.EXPO_PUBLIC_API_BASE_URL || 'http://10.0.2.2:8001/api';
+export const PRODUCTION_API_BASE_URL = 'https://naamjap-1d2r.onrender.com/api';
+
+export const API_BASE_URL = (
+  process.env.EXPO_PUBLIC_API_BASE_URL || PRODUCTION_API_BASE_URL
+).replace(/\/+$/, '');
 
 export interface MantraOption {
   id: string;

@@ -52,6 +52,19 @@ export default function WelcomeScreen() {
           </Pressable>
 
           <Pressable
+            onPress={() => router.push('/auth/mobile-login')}
+            style={({ pressed }) => [
+              styles.secondaryBtn,
+              { borderColor: palette.secondary, backgroundColor: palette.card },
+              pressed && styles.pressed,
+            ]}
+          >
+            <Text style={[styles.secondaryBtnText, { color: palette.secondary }]}>
+              Login with Mobile OTP
+            </Text>
+          </Pressable>
+
+          <Pressable
             onPress={() => router.push('/auth/signup')}
             style={({ pressed }) => [
               styles.secondaryBtn,
