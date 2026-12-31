@@ -1,7 +1,8 @@
-import * as SecureStore from 'expo-secure-store';
+import { secureStorage } from '../../services/secureStorage';
 import { create } from 'zustand';
 import { japRepository } from '../../database/japRepository';
 import { authService, type AuthUser } from '../../services/authService';
+import type { GoogleAuthPayload } from '../../services/googleAuth';
 import { useJapStore } from '../jap/japStore';
 
 const TOKEN_KEY = 'radha_naam_auth_token';
@@ -24,6 +25,7 @@ interface AuthStoreState {
   dismissLoginReminder: () => void;
   continueAsGuest: () => Promise<void>;
   login: (email: string, password: string) => Promise<boolean>;
+  loginWithGoogle: (payload: GoogleAuthPayload) => Promise<boolean>;
   register: (name: string, email: string, password: string) => Promise<boolean>;
   sendOtp: (mobileNumber: string) => Promise<string | null>;
   resendOtp: (mobileNumber: string) => Promise<boolean>;
@@ -52,7 +54,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
 
   restoreSession: async () => {
     try {
-      const token = await SecureStore.getItemAsync(TOKEN_KEY);
+      const token = await secureStorage.getItem(TOKEN_KEY);
       if (token) {
         try {
           const { user } = await authService.me(token);
@@ -61,7 +63,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
         } catch (err) {
           const status = (err as Error & { status?: number }).status;
           if (status === 401 || status === 403) {
-            await SecureStore.deleteItemAsync(TOKEN_KEY);
+            await secureStorage.deleteItem(TOKEN_KEY);
             await japRepository.setPreference(AUTH_MODE_KEY, 'unauthenticated');
             set({ status: 'unauthenticated', user: null, token: null });
             return;
@@ -99,7 +101,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
     set({ submitting: true, error: null });
     try {
       const { user, token } = await authService.login(email.trim(), password);
-      await SecureStore.setItemAsync(TOKEN_KEY, token);
+      await secureStorage.setItem(TOKEN_KEY, token);
       await japRepository.setPreference(AUTH_MODE_KEY, 'authenticated');
       set({
         status: 'authenticated',
@@ -121,11 +123,29 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
     }
   },
 
+  loginWithGoogle: async (payload) => {
+    set({ submitting: true, error: null });
+    try {
+      const { user, token } = await authService.googleAuth(payload);
+      await secureStorage.setItem(TOKEN_KEY, token);
+      await japRepository.setPreference(AUTH_MODE_KEY, 'authenticated');
+      set({ status: 'authenticated', user, token, submitting: false, error: null });
+      void get().syncCurrentJapToAccount();
+      return true;
+    } catch (err) {
+      set({
+        submitting: false,
+        error: err instanceof Error ? err.message : 'Unable to sign in with Google',
+      });
+      return false;
+    }
+  },
+
   register: async (name, email, password) => {
     set({ submitting: true, error: null });
     try {
       const { user, token } = await authService.register(name.trim(), email.trim(), password);
-      await SecureStore.setItemAsync(TOKEN_KEY, token);
+      await secureStorage.setItem(TOKEN_KEY, token);
       await japRepository.setPreference(AUTH_MODE_KEY, 'authenticated');
       set({
         status: 'authenticated',
@@ -181,7 +201,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
     set({ submitting: true, error: null });
     try {
       const { user, token } = await authService.verifyOtp(mobileNumber, otp);
-      await SecureStore.setItemAsync(TOKEN_KEY, token);
+      await secureStorage.setItem(TOKEN_KEY, token);
       await japRepository.setPreference(AUTH_MODE_KEY, 'authenticated');
       set({
         status: 'authenticated',
@@ -204,7 +224,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
   },
 
   logout: async () => {
-    await SecureStore.deleteItemAsync(TOKEN_KEY);
+    await secureStorage.deleteItem(TOKEN_KEY);
     await japRepository.setPreference(AUTH_MODE_KEY, 'unauthenticated');
     set({
       status: 'unauthenticated',

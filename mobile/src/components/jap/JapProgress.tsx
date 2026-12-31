@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useThemeStore } from '../../theme/themeStore';
+import { theme } from '../../theme/theme';
 
 interface JapProgressProps {
   todayCount: number;
@@ -39,6 +40,11 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 8,
     width: '100%',
+    shadowColor: theme.colors.darkBrown,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    elevation: 2,
   },
   stat: {
     flex: 1,

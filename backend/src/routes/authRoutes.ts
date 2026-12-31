@@ -1,7 +1,9 @@
 import crypto from 'node:crypto';
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
+import { OAuth2Client } from 'google-auth-library';
 import { getDatabaseStatus } from '../config/database.js';
+import { env } from '../config/env.js';
 import { requireAuth, signDemoToken } from '../middleware/auth.js';
 import { validateBody } from '../middleware/validate.js';
 import { UserModel } from '../models/User.js';
@@ -10,7 +12,7 @@ import { msg91Service } from '../services/msg91Service.js';
 import { AppError } from '../utils/AppError.js';
 import { normalizeIndianMobile } from '../utils/mobile.js';
 import { sendSuccess } from '../utils/response.js';
-import { loginSchema, registerSchema, sendOtpSchema, verifyOtpSchema } from '../validators/schemas.js';
+import { googleAuthSchema, loginSchema, registerSchema, sendOtpSchema, verifyOtpSchema } from '../validators/schemas.js';
 
 export const authRoutes = Router();
 
@@ -312,5 +314,115 @@ authRoutes.get('/me', requireAuth, async (req, res, next) => {
     return sendSuccess(res, { user: req.user });
   } catch (err) {
     return next(err);
+  }
+});
+
+authRoutes.post('/google', validateBody(googleAuthSchema), async (req, res, next) => {
+  try {
+  const { idToken, code, codeVerifier, redirectUri } = req.body as {
+    idToken?: string;
+    code?: string;
+    codeVerifier?: string;
+    redirectUri?: string;
+  };
+
+  if (env.googleClientIds.length === 0) {
+    throw new AppError('Google Sign-In is not configured on the server', 503, 'GOOGLE_NOT_CONFIGURED');
+  }
+
+  let verifiedIdToken = idToken;
+
+  if (!verifiedIdToken && code && codeVerifier && redirectUri) {
+    if (!env.googleWebClientId || !env.googleWebClientSecret) {
+      throw new AppError('Google Web OAuth is not configured on the server', 503, 'GOOGLE_NOT_CONFIGURED');
+    }
+    if (env.googleRedirectUris.length === 0 || !env.googleRedirectUris.includes(redirectUri)) {
+      throw new AppError('Unapproved Google redirect URI', 400, 'INVALID_REDIRECT_URI');
+    }
+    const oauthClient = new OAuth2Client(
+      env.googleWebClientId,
+      env.googleWebClientSecret,
+      redirectUri
+    );
+    try {
+      const { tokens } = await oauthClient.getToken({
+        code,
+        codeVerifier,
+        redirect_uri: redirectUri,
+      });
+      verifiedIdToken = tokens.id_token ?? undefined;
+    } catch (err) {
+      const status = typeof err === 'object' && err !== null && 'status' in err ? (err as { status?: number }).status : undefined;
+      console.warn('[auth/google] Google authorization code exchange failed', { status });
+      throw new AppError('Invalid or expired Google authorization code', 401, 'INVALID_GOOGLE_CODE');
+    }
+  }
+
+  if (!verifiedIdToken) {
+    throw new AppError('Failed to obtain Google ID token', 401, 'INVALID_GOOGLE_TOKEN');
+  }
+
+  const verifyClient = new OAuth2Client();
+  let ticket;
+  try {
+    ticket = await verifyClient.verifyIdToken({
+      idToken: verifiedIdToken,
+      audience: env.googleClientIds,
+    });
+  } catch {
+    throw new AppError('Invalid or expired Google ID token', 401, 'INVALID_GOOGLE_TOKEN');
+  }
+
+  const payload = ticket.getPayload();
+  if (!payload?.sub || !payload.email || !payload.email_verified) {
+    throw new AppError('Google account email is missing or unverified', 401, 'UNVERIFIED_GOOGLE_EMAIL');
+  }
+
+  const normalizedEmail = payload.email.trim().toLowerCase();
+  const displayName = (payload.name || normalizedEmail.split('@')[0] || 'Devotee').trim();
+
+  const db = await dbRepo.read();
+  const users = db.users || [];
+
+  let user = users.find((u) => u.googleId === payload.sub);
+
+  if (!user) {
+    const emailMatch = users.find((u) => u.email === normalizedEmail);
+    if (emailMatch) {
+      // Never auto-link an existing email/password account without ownership verification
+      throw new AppError(
+        'An account with this email already exists. Please sign in with your password.',
+        409,
+        'ACCOUNT_EXISTS_USE_PASSWORD'
+      );
+    }
+
+    user = {
+      id: `usr-${crypto.randomUUID().slice(0, 12)}`,
+      name: displayName,
+      email: normalizedEmail,
+      passwordHash: '',
+      googleId: payload.sub,
+      role: 'user' as const,
+      createdAt: new Date().toISOString(),
+    };
+
+    await dbRepo.write((curr) => {
+      curr.users = curr.users || [];
+      curr.users.push(user!);
+    });
+  }
+
+  const token = signDemoToken({ id: user.id, name: user.name, role: user.role });
+  return sendSuccess(
+    res,
+    {
+      user: { id: user.id, name: user.name, email: user.email, role: user.role },
+      token,
+    },
+    'Google sign-in successful'
+  );
+  } catch (err) {
+    next(err);
   }
 });

@@ -29,7 +29,8 @@ export function CounterControls({ canUndo, onUndo, onReset }: CounterControlsPro
         onPress={onUndo}
         disabled={!canUndo}
         accessibilityRole="button"
-        accessibilityLabel="Undo last increment"
+        accessibilityLabel="Undo last Jap count"
+        accessibilityState={{ disabled: !canUndo }}
         style={({ pressed }) => [
           styles.button,
           { backgroundColor: palette.card, borderColor: palette.border },
@@ -44,7 +45,7 @@ export function CounterControls({ canUndo, onUndo, onReset }: CounterControlsPro
       <Pressable
         onPress={handleResetPress}
         accessibilityRole="button"
-        accessibilityLabel="Reset session counter"
+        accessibilityLabel="Reset current session count"
         style={({ pressed }) => [
           styles.button,
           { backgroundColor: palette.card, borderColor: palette.primary },

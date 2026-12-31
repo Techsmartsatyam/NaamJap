@@ -1,13 +1,56 @@
 import { Tabs, usePathname, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, type ColorValue } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { LoginReminderModal } from '../src/components/auth/LoginReminderModal';
 import { DevotionalTabBar } from '../src/components/navigation/DevotionalTabBar';
 import { useAuthStore } from '../src/features/auth/authStore';
+import { theme } from '../src/theme/theme';
 import { useJapStore } from '../src/features/jap/japStore';
 import { useThemeStore } from '../src/theme/themeStore';
 import { API_BASE_URL } from '../src/utils/constants';
+
+function HomeIcon({ color, size = 22 }: { color?: ColorValue | null; size?: number }) {
+  const strokeColor = typeof color === 'string' ? color : theme.colors.subtleText;
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1v-9.5Z"
+        stroke={strokeColor}
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+function MalaIcon({ color, size = 22 }: { color?: ColorValue | null; size?: number }) {
+  const strokeColor = typeof color === 'string' ? color : theme.colors.subtleText;
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Circle cx="12" cy="12" r="7.5" stroke={strokeColor} strokeWidth={1.8} strokeDasharray="2.5 2.5" />
+      <Circle cx="12" cy="4" r="2" fill={strokeColor} />
+    </Svg>
+  );
+}
+
+function SettingsIcon({ color, size = 22 }: { color?: ColorValue | null; size?: number }) {
+  const strokeColor = typeof color === 'string' ? color : theme.colors.subtleText;
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Circle cx="12" cy="12" r="3.2" stroke={strokeColor} strokeWidth={1.8} />
+      <Path
+        d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"
+        stroke={strokeColor}
+        strokeWidth={1.6}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
 
 export default function RootLayout() {
   const router = useRouter();
@@ -107,7 +150,7 @@ export default function RootLayout() {
         screenOptions={{
           headerStyle: { backgroundColor: palette.background },
           headerTintColor: palette.primary,
-          headerTitleStyle: { fontWeight: '700' },
+          headerTitleStyle: { fontWeight: '700', fontSize: 19 },
           headerShadowVisible: false,
         }}
       >
@@ -116,6 +159,7 @@ export default function RootLayout() {
           options={{
             title: 'Home',
             headerTitle: 'Radha Naam',
+            tabBarIcon: ({ color }) => <HomeIcon color={color} />,
           }}
         />
         <Tabs.Screen
@@ -123,6 +167,7 @@ export default function RootLayout() {
           options={{
             title: 'Naam Jap',
             headerTitle: 'Digital Naam Jap',
+            tabBarIcon: ({ color }) => <MalaIcon color={color} />,
           }}
         />
         <Tabs.Screen
@@ -158,6 +203,7 @@ export default function RootLayout() {
           options={{
             title: 'Settings',
             headerTitle: 'Settings',
+            tabBarIcon: ({ color }) => <SettingsIcon color={color} />,
           }}
         />
         <Tabs.Screen name="more/analytics" options={{ headerTitle: 'Analytics' }} />

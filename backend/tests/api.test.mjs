@@ -96,3 +96,58 @@ test('POST /api/ai/ask returns deterministic demo response and honest fallback',
   const missBody = await missRes.json();
   assert.equal(missBody.data.found, false);
 });
+
+test('POST /api/auth/google validates redirectUri allowlist and rejects invalid codes/tokens', async () => {
+  const { env } = await import('../dist/config/env.js');
+  const prevIds = [...env.googleClientIds];
+  const prevWebId = env.googleWebClientId;
+  const prevWebSecret = env.googleWebClientSecret;
+  const prevRedirects = [...env.googleRedirectUris];
+
+  env.googleClientIds = ['test-client-id'];
+  env.googleWebClientId = 'test-client-id';
+  env.googleWebClientSecret = 'test-client-secret';
+  env.googleRedirectUris = ['http://localhost:8081'];
+
+  try {
+    const badRedirectRes = await fetch(`${baseUrl}/api/auth/google`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        code: 'fake-auth-code',
+        codeVerifier: 'fake-code-verifier-12345',
+        redirectUri: 'https://evil.example.com/callback',
+      }),
+    });
+    assert.equal(badRedirectRes.status, 400);
+    const badRedirectBody = await badRedirectRes.json();
+    assert.equal(badRedirectBody.error.code, 'INVALID_REDIRECT_URI');
+
+    const badCodeRes = await fetch(`${baseUrl}/api/auth/google`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        code: 'invalid-or-expired-code',
+        codeVerifier: 'fake-code-verifier-12345',
+        redirectUri: 'http://localhost:8081',
+      }),
+    });
+    assert.equal(badCodeRes.status, 401);
+    const badCodeBody = await badCodeRes.json();
+    assert.equal(badCodeBody.error.code, 'INVALID_GOOGLE_CODE');
+
+    const badTokenRes = await fetch(`${baseUrl}/api/auth/google`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idToken: 'invalid.jwt.token' }),
+    });
+    assert.equal(badTokenRes.status, 401);
+    const badTokenBody = await badTokenRes.json();
+    assert.equal(badTokenBody.error.code, 'INVALID_GOOGLE_TOKEN');
+  } finally {
+    env.googleClientIds = prevIds;
+    env.googleWebClientId = prevWebId;
+    env.googleWebClientSecret = prevWebSecret;
+    env.googleRedirectUris = prevRedirects;
+  }
+});

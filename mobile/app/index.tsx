@@ -9,14 +9,19 @@ import {
   Text,
   View,
 } from 'react-native';
+import { LotusDivider } from '../src/components/artwork/DevotionalArtwork';
 import { DailyShlokBook } from '../src/components/home/DailyShlokBook';
 import { JapProgress } from '../src/components/jap/JapProgress';
+import { DevotionalCard } from '../src/components/ui/DevotionalCard';
+import { SectionHeader } from '../src/components/ui/SectionHeader';
+import { StatusBanner } from '../src/components/ui/StatusBanner';
 import { calculateMalaState } from '../src/features/jap/japLogic';
 import { useJapStore } from '../src/features/jap/japStore';
 import { apiFetch } from '../src/services/contentApi';
 import { useThemeStore } from '../src/theme/themeStore';
+import { theme } from '../src/theme/theme';
 import type { Granth, PanchangDay, Verse } from '../src/types';
-import { DEFAULT_MANTRAS } from '../src/utils/constants';
+import { DEFAULT_MANTRAS, MALA_BEAD_COUNT } from '../src/utils/constants';
 
 const HERO_IMAGE = require('../assets/images/hero-radha-krishna.jpg');
 const TEMPLE_IMAGE = require('../assets/images/temple-vrindavan.jpg');
@@ -33,9 +38,11 @@ const SHORTCUTS = [
 export default function HomeScreen() {
   const router = useRouter();
   const palette = useThemeStore((s) => s.palette);
-  const { mantraId, japCount, completedRounds, todayCount, error } = useJapStore();
+  const { mantraId, japCount, completedRounds, todayCount, loading, initialized, error } =
+    useJapStore();
   const activeMantra = DEFAULT_MANTRAS.find((m) => m.id === mantraId) || DEFAULT_MANTRAS[0];
   const mala = calculateMalaState(japCount, japCount);
+  const malaProgressPct = Math.round((mala.currentBead / MALA_BEAD_COUNT) * 100);
 
   const [dailyShlok, setDailyShlok] = useState<{ verse: Verse; granthTitle: string } | null>(null);
   const [granths, setGranths] = useState<Granth[]>([]);
@@ -59,16 +66,11 @@ export default function HomeScreen() {
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      {error && (
-        <View
-          style={[
-            styles.errorBanner,
-            { backgroundColor: palette.cardAlt, borderColor: palette.primary },
-          ]}
-        >
-          <Text style={[styles.errorText, { color: palette.primary }]}>{error}</Text>
-        </View>
-      )}
+      {loading && !initialized ? (
+        <StatusBanner variant="loading" message="Loading your Naam Jap progress..." />
+      ) : null}
+
+      {error ? <StatusBanner variant="error" message={`Storage notice: ${error}`} /> : null}
 
       {/* Radha-Krishna / Vrindavan Hero Banner */}
       <View style={styles.heroWrapper}>
@@ -98,16 +100,28 @@ export default function HomeScreen() {
         </ImageBackground>
       </View>
 
+      <LotusDivider />
+
       {/* Daily Jap Progress */}
       <View style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: palette.primary }]}>
-          Active Mantra • {activeMantra.label} ({activeMantra.devanagari})
-        </Text>
+        <SectionHeader title="Active Mantra" badge={activeMantra.label} />
         <JapProgress
           todayCount={todayCount}
           completedRounds={completedRounds}
           currentBead={mala.currentBead}
         />
+
+        <DevotionalCard style={styles.progressBarCard}>
+          <View style={styles.progressBarHeader}>
+            <Text style={styles.progressBarLabel}>Current Mala Progress</Text>
+            <Text style={styles.progressBarValue}>
+              {mala.currentBead} / {MALA_BEAD_COUNT} beads ({malaProgressPct}%)
+            </Text>
+          </View>
+          <View style={styles.progressTrack}>
+            <View style={[styles.progressFill, { width: `${malaProgressPct}%` }]} />
+          </View>
+        </DevotionalCard>
       </View>
 
       {/* Daily Devotional Shlok (Open Scripture Book) */}
@@ -198,6 +212,14 @@ export default function HomeScreen() {
           </View>
         </View>
       )}
+
+      <DevotionalCard>
+        <Text style={styles.infoTitle}>Offline-First SQLite Persistence</Text>
+        <Text style={styles.infoBody}>
+          Your Naam Jap counts, completed malas, and daily progress are saved locally on your device
+          using Expo SQLiteâ€”no internet connection required.
+        </Text>
+      </DevotionalCard>
     </ScrollView>
   );
 }
@@ -289,4 +311,15 @@ const styles = StyleSheet.create({
   gridDesc: { fontSize: 11, lineHeight: 15 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   granthChip: { width: '48%', borderRadius: 12, borderWidth: 1, padding: 10, gap: 2 },
+  heroRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.sm },
+  heroTextCol: { flex: 1 },
+  devanagariMantra: { fontSize: 16, fontWeight: '600', marginTop: 4 },
+  progressBarCard: { padding: theme.spacing.md, gap: theme.spacing.xs },
+  progressBarHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  progressBarLabel: { fontSize: 12, fontWeight: '600', color: theme.colors.subtleText },
+  progressBarValue: { fontSize: 12, fontWeight: '700', color: theme.colors.maroon },
+  progressTrack: { height: 8, backgroundColor: '#EFE4CE', borderRadius: theme.radius.full, overflow: 'hidden', marginTop: 4 },
+  progressFill: { height: '100%', backgroundColor: theme.colors.peacockGreen, borderRadius: theme.radius.full },
+  infoTitle: { fontSize: 14, fontWeight: '700', color: theme.colors.peacockGreen, marginBottom: 4 },
+  infoBody: { fontSize: 13, color: theme.colors.subtleText, lineHeight: 19 },
 });

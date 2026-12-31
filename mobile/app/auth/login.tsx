@@ -4,16 +4,18 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { DevotionalAuthShell } from '../../src/components/auth/DevotionalAuthShell';
 import { useAuthStore } from '../../src/features/auth/authStore';
+import { signInWithGoogle } from '../../src/services/googleAuth';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { login, continueAsGuest, submitting, error, clearError } = useAuthStore();
+  const { login, loginWithGoogle, continueAsGuest, submitting, error, clearError } = useAuthStore();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
   const [localError, setLocalError] = useState('');
 
   const handleLogin = async () => {
@@ -36,6 +38,25 @@ export default function LoginScreen() {
   const handleGuest = async () => {
     await continueAsGuest();
     router.replace('/');
+  };
+
+  const handleGoogleLogin = async () => {
+    if (googleBusy || submitting) return;
+    clearError();
+    setLocalError('');
+    setGoogleBusy(true);
+    try {
+      const payload = await signInWithGoogle();
+      if (!payload) return;
+      const ok = await loginWithGoogle(payload);
+      if (ok) {
+        router.replace('/');
+      }
+    } catch (err) {
+      setLocalError(err instanceof Error ? err.message : 'Google Sign-In failed.');
+    } finally {
+      setGoogleBusy(false);
+    }
   };
 
   const displayError = localError || error;
@@ -115,6 +136,21 @@ export default function LoginScreen() {
             <Ionicons name="arrow-forward" size={18} color="#392B25" />
           </>
         )}
+      </Pressable>
+
+      <Pressable
+        onPress={() => void handleGoogleLogin()}
+        disabled={submitting || googleBusy}
+        accessibilityRole="button"
+        accessibilityLabel="Continue with Google"
+        style={({ pressed }) => [
+          styles.googleBtn,
+          (submitting || googleBusy) && styles.btnDisabled,
+          pressed && styles.pressed,
+        ]}
+      >
+        <Ionicons name="logo-google" size={18} color="#F2C272" />
+        <Text style={styles.googleBtnText}>Continue with Google</Text>
       </Pressable>
 
       <View style={styles.links}>
@@ -206,6 +242,18 @@ const styles = StyleSheet.create({
   },
   btnDisabled: { opacity: 0.7 },
   primaryBtnText: { fontSize: 15.5, fontWeight: '700', color: '#392B25' },
+  googleBtn: {
+    height: 48,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(242, 194, 114, 0.4)',
+    backgroundColor: 'rgba(255, 248, 231, 0.08)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+  },
+  googleBtnText: { fontSize: 15, fontWeight: '600', color: '#FFF8E7' },
   links: { alignItems: 'center', gap: 10, marginTop: 6 },
   linksRow: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
   linkGold: { fontSize: 13.5, fontWeight: '600', color: '#F2C272' },
