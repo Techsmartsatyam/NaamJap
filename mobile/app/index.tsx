@@ -9,6 +9,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { DailyShlokBook } from '../src/components/home/DailyShlokBook';
 import { JapProgress } from '../src/components/jap/JapProgress';
 import { calculateMalaState } from '../src/features/jap/japLogic';
 import { useJapStore } from '../src/features/jap/japStore';
@@ -109,31 +110,13 @@ export default function HomeScreen() {
         />
       </View>
 
-      {/* Daily Devotional Shlok */}
+      {/* Daily Devotional Shlok (Open Scripture Book) */}
       {dailyShlok && (
-        <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
-          <View style={styles.rowBetween}>
-            <Text style={[styles.shlokTag, { color: palette.primary }]}>
-              DAILY SHLOK • VERIFIED
-            </Text>
-            <Ionicons name="sparkles-outline" size={16} color={palette.accent} />
-          </View>
-          <Text style={[styles.shlokTitle, { color: palette.text }]}>{dailyShlok.granthTitle}</Text>
-          {dailyShlok.verse.sanskrit ? (
-            <Text style={[styles.sanskrit, { color: palette.primary }]}>
-              {dailyShlok.verse.sanskrit}
-            </Text>
-          ) : null}
-          <Text style={[styles.meaning, { color: palette.text }]}>
-            {dailyShlok.verse.hindiMeaning}
-          </Text>
-          <Text style={[styles.meaning, { color: palette.subtleText }]}>
-            {dailyShlok.verse.englishMeaning}
-          </Text>
-          <Text style={[styles.sourceText, { color: palette.secondary }]}>
-            Source: {dailyShlok.verse.sourceEdition}
-          </Text>
-        </View>
+        <DailyShlokBook
+          verse={dailyShlok.verse}
+          granthTitle={dailyShlok.granthTitle}
+          onReadMore={() => router.push(`/granth/${dailyShlok.verse.granthId}`)}
+        />
       )}
 
       {/* Vrindavan Temple Spotlight Card */}
