@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuthStore } from '../../src/features/auth/authStore';
+import { signInWithGoogle } from '../../src/services/googleAuth';
 import { useThemeStore } from '../../src/theme/themeStore';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -21,11 +22,12 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export default function LoginScreen() {
   const router = useRouter();
   const palette = useThemeStore((s) => s.palette);
-  const { login, continueAsGuest, submitting, error, clearError } = useAuthStore();
+  const { login, loginWithGoogle, continueAsGuest, submitting, error, clearError } = useAuthStore();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
   const [localError, setLocalError] = useState('');
 
   const handleLogin = async () => {
@@ -48,6 +50,25 @@ export default function LoginScreen() {
   const handleGuest = async () => {
     await continueAsGuest();
     router.replace('/');
+  };
+
+  const handleGoogleLogin = async () => {
+    if (googleBusy || submitting) return;
+    clearError();
+    setLocalError('');
+    setGoogleBusy(true);
+    try {
+      const payload = await signInWithGoogle();
+      if (!payload) return;
+      const ok = await loginWithGoogle(payload);
+      if (ok) {
+        router.replace('/');
+      }
+    } catch (err) {
+      setLocalError(err instanceof Error ? err.message : 'Google Sign-In failed.');
+    } finally {
+      setGoogleBusy(false);
+    }
   };
 
   const displayError = localError || error;
@@ -125,6 +146,22 @@ export default function LoginScreen() {
             )}
           </Pressable>
 
+          <Pressable
+            onPress={() => void handleGoogleLogin()}
+            disabled={submitting || googleBusy}
+            accessibilityRole="button"
+            accessibilityLabel="Continue with Google"
+            style={[
+              styles.googleBtn,
+              { backgroundColor: palette.card, borderColor: palette.border },
+            ]}
+          >
+            <Ionicons name="logo-google" size={18} color={palette.primary} />
+            <Text style={[styles.googleBtnText, { color: palette.text }]}>
+              Continue with Google
+            </Text>
+          </Pressable>
+
           <View style={styles.links}>
             <Pressable onPress={() => router.replace('/auth/signup')}>
               <Text style={[styles.linkText, { color: palette.primary }]}>
@@ -176,6 +213,17 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   primaryBtnText: { fontSize: 15, fontWeight: '700' },
+  googleBtn: {
+    marginTop: 10,
+    paddingVertical: 13,
+    borderRadius: 14,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+  },
+  googleBtnText: { fontSize: 15, fontWeight: '600' },
   links: { alignItems: 'center', gap: 12, marginTop: 10 },
   linkText: { fontSize: 14, fontWeight: '600' },
 });

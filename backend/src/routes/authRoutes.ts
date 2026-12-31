@@ -120,7 +120,8 @@ authRoutes.post('/login', validateBody(loginSchema), async (req, res) => {
   return sendSuccess(res, { user, token, isDemoAuth: true }, 'Demo sign-in successful');
 });
 
-authRoutes.post('/google', validateBody(googleAuthSchema), async (req, res) => {
+authRoutes.post('/google', validateBody(googleAuthSchema), async (req, res, next) => {
+  try {
   const { idToken, code, codeVerifier, redirectUri } = req.body as {
     idToken?: string;
     code?: string;
@@ -138,17 +139,26 @@ authRoutes.post('/google', validateBody(googleAuthSchema), async (req, res) => {
     if (!env.googleWebClientId || !env.googleWebClientSecret) {
       throw new AppError('Google Web OAuth is not configured on the server', 503, 'GOOGLE_NOT_CONFIGURED');
     }
+    if (env.googleRedirectUris.length === 0 || !env.googleRedirectUris.includes(redirectUri)) {
+      throw new AppError('Unapproved Google redirect URI', 400, 'INVALID_REDIRECT_URI');
+    }
     const oauthClient = new OAuth2Client(
       env.googleWebClientId,
       env.googleWebClientSecret,
       redirectUri
     );
-    const { tokens } = await oauthClient.getToken({
-      code,
-      codeVerifier,
-      redirect_uri: redirectUri,
-    });
-    verifiedIdToken = tokens.id_token ?? undefined;
+    try {
+      const { tokens } = await oauthClient.getToken({
+        code,
+        codeVerifier,
+        redirect_uri: redirectUri,
+      });
+      verifiedIdToken = tokens.id_token ?? undefined;
+    } catch (err) {
+      const status = typeof err === 'object' && err !== null && 'status' in err ? (err as { status?: number }).status : undefined;
+      console.warn('[auth/google] Google authorization code exchange failed', { status });
+      throw new AppError('Invalid or expired Google authorization code', 401, 'INVALID_GOOGLE_CODE');
+    }
   }
 
   if (!verifiedIdToken) {
@@ -215,6 +225,9 @@ authRoutes.post('/google', validateBody(googleAuthSchema), async (req, res) => {
     },
     'Google sign-in successful'
   );
+  } catch (err) {
+    next(err);
+  }
 });
 
 authRoutes.get('/me', requireAuth, (req, res) => {

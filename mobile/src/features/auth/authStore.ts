@@ -2,6 +2,7 @@ import { secureStorage } from '../../services/secureStorage';
 import { create } from 'zustand';
 import { japRepository } from '../../database/japRepository';
 import { authService, type AuthUser } from '../../services/authService';
+import type { GoogleAuthPayload } from '../../services/googleAuth';
 import { useJapStore } from '../jap/japStore';
 
 const TOKEN_KEY = 'radha_naam_auth_token';
@@ -20,6 +21,7 @@ interface AuthStoreState {
   restoreSession: () => Promise<void>;
   continueAsGuest: () => Promise<void>;
   login: (email: string, password: string) => Promise<boolean>;
+  loginWithGoogle: (payload: GoogleAuthPayload) => Promise<boolean>;
   register: (name: string, email: string, password: string) => Promise<boolean>;
   logout: () => Promise<void>;
   syncCurrentJapToAccount: () => Promise<{ ok: boolean; message: string }>;
@@ -86,6 +88,24 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
       set({
         submitting: false,
         error: err instanceof Error ? err.message : 'Unable to sign in',
+      });
+      return false;
+    }
+  },
+
+  loginWithGoogle: async (payload) => {
+    set({ submitting: true, error: null });
+    try {
+      const { user, token } = await authService.googleAuth(payload);
+      await secureStorage.setItem(TOKEN_KEY, token);
+      await japRepository.setPreference(AUTH_MODE_KEY, 'authenticated');
+      set({ status: 'authenticated', user, token, submitting: false, error: null });
+      void get().syncCurrentJapToAccount();
+      return true;
+    } catch (err) {
+      set({
+        submitting: false,
+        error: err instanceof Error ? err.message : 'Unable to sign in with Google',
       });
       return false;
     }

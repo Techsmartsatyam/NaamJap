@@ -1,3 +1,4 @@
+import type { GoogleAuthPayload } from './googleAuth';
 import { API_BASE_URL } from '../utils/constants';
 
 export interface AuthUser {
@@ -49,6 +50,13 @@ export const authService = {
     return requestJson<{ user: AuthUser; token: string }>('/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
+    });
+  },
+
+  googleAuth(payload: GoogleAuthPayload) {
+    return requestJson<{ user: AuthUser; token: string }>('/auth/google', {
+      method: 'POST',
+      body: JSON.stringify(payload),
     });
   },
 

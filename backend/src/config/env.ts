@@ -4,6 +4,7 @@ dotenv.config();
 const rawCorsOrigin = process.env.CORS_ORIGIN || 'http://localhost:5180,http://localhost:8081';
 
 const rawGoogleClientIds = process.env.GOOGLE_CLIENT_IDS || process.env.GOOGLE_WEB_CLIENT_ID || '';
+const rawGoogleRedirectUris = process.env.GOOGLE_REDIRECT_URIS || '';
 
 export const env = {
   port: Number(process.env.PORT || 8001),
@@ -13,4 +14,5 @@ export const env = {
   googleWebClientId: process.env.GOOGLE_WEB_CLIENT_ID || '',
   googleWebClientSecret: process.env.GOOGLE_WEB_CLIENT_SECRET || '',
   googleClientIds: rawGoogleClientIds.split(',').map((id) => id.trim()).filter(Boolean),
+  googleRedirectUris: rawGoogleRedirectUris.split(',').map((uri) => uri.trim()).filter(Boolean),
 };

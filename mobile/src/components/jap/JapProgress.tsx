@@ -61,40 +61,5 @@ const styles = StyleSheet.create({
     fontSize: 19,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
-    STEP 3B - 1 IS APPROVED.
-
-Before proceeding with STEP 3B - 2, perform a READ- ONLY PostgreSQL readiness audit.
-
-    Project:
-  C: \Users\SONI RASTOGI\Downloads\NaamJap
-
-Inspect:
-
-    1. Current Prisma schema and all models.
-2. Existing JSON user structure and authentication- related fields.
-3. Existing Jaap event structure and user ID relationships.
-4. Current backend environment configuration.
-5. PostgreSQL setup requirements for Prisma 7.10.1.
-6. Existing user ID compatibility with the Prisma schema.
-7. Data migration risks and duplicate handling.
-8. How existing scrypt password hashes will be preserved.
-9. How guest users and SQLite local data will remain unaffected.
-10. Whether the current authService.ts is ready for integration.
-
-Important restrictions:
-  - Do not modify any files.
-- Do not install packages.
-- Do not create or modify databases.
-- Do not run migrations.
-- Do not expose secrets or print environment variable values.
-- Do not change existing JSON authentication.
-
-  Return:
-- Readiness status.
-- Missing prerequisites.
-- Database setup steps.
-- Safe JSON - to - PostgreSQL migration strategy.
-- Potential risks and recommended fixes.
-
-Stop and wait for my approval.  },
+  },
 });
