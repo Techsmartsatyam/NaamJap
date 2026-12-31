@@ -1,6 +1,6 @@
 import type * as SQLite from 'expo-sqlite';
 
-const LATEST_VERSION = 1;
+const LATEST_VERSION = 2;
 
 export async function runMigrations(db: SQLite.SQLiteDatabase): Promise<void> {
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
@@ -37,6 +37,19 @@ export async function runMigrations(db: SQLite.SQLiteDatabase): Promise<void> {
       );
 
       PRAGMA user_version = 1;
+    `);
+  }
+
+  if (currentVersion < 2) {
+    await db.execAsync(`
+      CREATE TABLE IF NOT EXISTS custom_mantras (
+        id TEXT PRIMARY KEY NOT NULL,
+        label TEXT NOT NULL,
+        devanagari TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+
+      PRAGMA user_version = 2;
     `);
   }
 }

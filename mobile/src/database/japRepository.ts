@@ -92,4 +92,65 @@ export const japRepository = {
       [key, value]
     );
   },
+
+  async getCustomMantras(): Promise<Array<{ id: string; label: string; devanagari: string }>> {
+    const db = await getDatabase();
+    const rows = await db.getAllAsync<{ id: string; label: string; devanagari: string }>(
+      'SELECT id, label, devanagari FROM custom_mantras ORDER BY created_at ASC'
+    );
+    return rows;
+  },
+
+  async upsertCustomMantra(mantra: { id: string; label: string; devanagari: string }): Promise<void> {
+    const db = await getDatabase();
+    await db.runAsync(
+      `INSERT INTO custom_mantras (id, label, devanagari, created_at)
+       VALUES (?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET
+         label = excluded.label,
+         devanagari = excluded.devanagari`,
+      [mantra.id, mantra.label, mantra.devanagari, new Date().toISOString()]
+    );
+  },
+
+  async deleteCustomMantra(id: string): Promise<void> {
+    const db = await getDatabase();
+    await db.runAsync('DELETE FROM custom_mantras WHERE id = ?', [id]);
+  },
+
+  async getAllDailyProgress(): Promise<DailyProgressRecord[]> {
+    const db = await getDatabase();
+    const rows = await db.getAllAsync<{
+      date: string;
+      mantra_id: string;
+      count: number;
+      last_updated_time: string;
+    }>('SELECT date, mantra_id, count, last_updated_time FROM daily_progress ORDER BY date ASC');
+    return rows.map((r) => ({
+      date: r.date,
+      mantraId: r.mantra_id,
+      count: Number(r.count) || 0,
+      lastUpdatedTime: r.last_updated_time,
+    }));
+  },
+
+  async getAllSessions(): Promise<JapSessionRecord[]> {
+    const db = await getDatabase();
+    const rows = await db.getAllAsync<{
+      session_id: string;
+      mantra_id: string;
+      jap_count: number;
+      completed_rounds: number;
+      session_start_time: string;
+      last_updated_time: string;
+    }>('SELECT * FROM jap_sessions ORDER BY last_updated_time DESC');
+    return rows.map((r) => ({
+      sessionId: r.session_id,
+      mantraId: r.mantra_id,
+      japCount: Number(r.jap_count) || 0,
+      completedRounds: Number(r.completed_rounds) || 0,
+      sessionStartTime: r.session_start_time,
+      lastUpdatedTime: r.last_updated_time,
+    }));
+  },
 };

@@ -7,14 +7,16 @@ export const storageService = {
     session: JapSessionRecord;
     todayCount: number;
     hapticsEnabled: boolean;
+    voiceEnabled: boolean;
   }> {
     const now = new Date().toISOString();
     const todayKey = getTodayDateKey();
 
-    const [existingSession, daily, hapticsPref] = await Promise.all([
+    const [existingSession, daily, hapticsPref, voicePref] = await Promise.all([
       japRepository.getLatestSession(mantraId),
       japRepository.getDailyProgress(todayKey, mantraId),
       japRepository.getPreference('haptics_enabled'),
+      japRepository.getPreference('voice_enabled'),
     ]);
 
     const session: JapSessionRecord = existingSession ?? {
@@ -34,6 +36,7 @@ export const storageService = {
       session,
       todayCount: daily?.count ?? 0,
       hapticsEnabled: hapticsPref !== 'false',
+      voiceEnabled: voicePref !== 'false',
     };
   },
 
@@ -52,5 +55,9 @@ export const storageService = {
 
   async saveHapticsPreference(enabled: boolean): Promise<void> {
     await japRepository.setPreference('haptics_enabled', enabled ? 'true' : 'false');
+  },
+
+  async saveVoicePreference(enabled: boolean): Promise<void> {
+    await japRepository.setPreference('voice_enabled', enabled ? 'true' : 'false');
   },
 };

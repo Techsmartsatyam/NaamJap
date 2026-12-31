@@ -1,20 +1,16 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { LotusDivider } from '../../src/components/artwork/DevotionalArtwork';
 import { DevotionalCard } from '../../src/components/ui/DevotionalCard';
 import { useAuthStore } from '../../src/features/auth/authStore';
-import { theme } from '../../src/theme/theme';
 import { useJapStore } from '../../src/features/jap/japStore';
-import { THEMES, type ThemeId } from '../../src/theme/colors';
+import { theme } from '../../src/theme/theme';
 import { useThemeStore } from '../../src/theme/themeStore';
-
-const THEME_LIST: ThemeId[] = ['vrindavan_ivory', 'sandhya_dark', 'radha_lavender'];
 
 export default function SettingsScreen() {
   const router = useRouter();
   const { hapticsEnabled, toggleHaptics, initialized, error } = useJapStore();
-  const { themeId, palette, setTheme } = useThemeStore();
+  const { palette } = useThemeStore();
   const { status: authStatus, user, logout } = useAuthStore();
 
   return (
@@ -56,42 +52,6 @@ export default function SettingsScreen() {
             </Pressable>
           </View>
         )}
-      </View>
-
-      {/* Theme Selector */}
-      <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
-        <Text style={[styles.title, { color: palette.primary }]}>App & Naam Jap Theme</Text>
-        <Text style={[styles.subtitle, { color: palette.subtleText, marginBottom: 12 }]}>
-          Select a devotional palette. Your choice is saved locally.
-        </Text>
-        <View style={styles.themeList}>
-          {THEME_LIST.map((id) => {
-            const item = THEMES[id];
-            const selected = themeId === id;
-            return (
-              <Pressable
-                key={id}
-                onPress={() => void setTheme(id)}
-                style={[
-                  styles.themeOption,
-                  {
-                    backgroundColor: item.background,
-                    borderColor: selected ? palette.primary : item.border,
-                    borderWidth: selected ? 2 : 1,
-                  },
-                ]}
-              >
-                <View style={styles.themeLeft}>
-                  <View style={[styles.swatch, { backgroundColor: item.primary }]} />
-                  <Text style={[styles.themeName, { color: item.text }]}>{item.name}</Text>
-                </View>
-                {selected && (
-                  <Ionicons name="checkmark-circle" size={20} color={palette.primary} />
-                )}
-              </Pressable>
-            );
-          })}
-        </View>
       </View>
 
       <Text style={styles.sectionLabel}>PREFERENCES</Text>
@@ -232,30 +192,6 @@ const styles = StyleSheet.create({
   subtitle: {
     fontSize: 13,
     lineHeight: 18,
-  },
-  themeList: {
-    gap: 10,
-  },
-  themeOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: 12,
-    borderRadius: 14,
-  },
-  themeLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  swatch: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-  },
-  themeName: {
-    fontSize: 14,
-    fontWeight: '600',
   },
   authBtn: {
     paddingHorizontal: 14,

@@ -1,5 +1,6 @@
 export const MALA_BEAD_COUNT = 108;
-export const RAPID_TAP_GUARD_MS = 120;
+// 0ms: never artificially throttle real user finger taps (1 physical press = 1 count)
+export const RAPID_TAP_GUARD_MS = 0;
 export const API_TIMEOUT_MS = 20000;
 
 export const PRODUCTION_API_BASE_URL = 'https://naamjap-1d2r.onrender.com/api';

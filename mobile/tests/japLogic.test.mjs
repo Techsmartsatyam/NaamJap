@@ -30,6 +30,16 @@ test('calculateMalaState increments bead and completes 108-bead round', () => {
   assert.equal(step108.currentBead, 0);
   assert.equal(step108.completedRounds, 1);
   assert.equal(step108.justCompletedRound, true);
+
+  const step109 = calculateMalaState(108, 109);
+  assert.equal(step109.currentBead, 1);
+  assert.equal(step109.completedRounds, 1);
+  assert.equal(step109.justCompletedRound, false);
+
+  const step216 = calculateMalaState(215, 216);
+  assert.equal(step216.currentBead, 0);
+  assert.equal(step216.completedRounds, 2);
+  assert.equal(step216.justCompletedRound, true);
 });
 
 test('canAcceptTap guards against rapid accidental double-taps', () => {

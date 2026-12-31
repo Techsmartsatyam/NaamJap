@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import { useThemeStore } from '../../theme/themeStore';
+import { useJapThemeStore } from '../../features/jap/japThemeStore';
 import { MALA_BEAD_COUNT } from '../../utils/constants';
 
 interface VirtualMalaProps {
@@ -13,7 +13,7 @@ export const VirtualMala = React.memo(function VirtualMala({
   currentBead,
   completedRounds,
 }: VirtualMalaProps) {
-  const palette = useThemeStore((s) => s.palette);
+  const palette = useJapThemeStore((s) => s.japPalette);
   const { width } = useWindowDimensions();
   const size = Math.min(250, Math.max(200, Math.round(width * 0.58)));
   const center = size / 2;
@@ -30,19 +30,42 @@ export const VirtualMala = React.memo(function VirtualMala({
     });
   }, [center, radius]);
 
+  const activeBead = beads[currentBead] || beads[0];
+
   return (
     <View style={styles.container}>
       <View style={[styles.svgWrapper, { width: size, height: size }]}>
         <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+          {/* Sacred thread connecting all 108 beads */}
+          <Circle
+            cx={center}
+            cy={center}
+            r={radius}
+            fill="none"
+            stroke={palette.isDark ? '#E8A34B' : '#C9963B'}
+            strokeOpacity={0.35}
+            strokeWidth={1.2}
+          />
+          {/* Subtle inner ornamental ring */}
           <Circle
             cx={center}
             cy={center}
             r={radius - 13}
             fill="none"
-            stroke={palette.accent}
-            strokeOpacity={0.28}
+            stroke={palette.isDark ? '#E8A34B' : '#C9963B'}
+            strokeOpacity={0.22}
             strokeWidth={1}
           />
+
+          {/* Soft golden halo behind current active bead */}
+          <Circle
+            cx={activeBead.x}
+            cy={activeBead.y}
+            r={7}
+            fill={palette.accent}
+            fillOpacity={0.28}
+          />
+
           {beads.map((b) => {
             const isDone = b.index < currentBead;
             const isCurrent = b.index === currentBead;
@@ -51,20 +74,40 @@ export const VirtualMala = React.memo(function VirtualMala({
                 key={b.index}
                 cx={b.x}
                 cy={b.y}
-                r={isCurrent ? 4 : 2.1}
+                r={isCurrent ? 4.3 : isDone ? 2.5 : 2.1}
                 fill={
                   isCurrent
                     ? palette.primary
                     : isDone
-                      ? palette.accent
-                      : palette.lotus
+                      ? palette.isDark
+                        ? '#E8A34B'
+                        : '#C9963B'
+                      : palette.isDark
+                        ? '#D98BA0'
+                        : '#E7C8CE'
                 }
-                fillOpacity={isCurrent || isDone ? 1 : 0.35}
+                stroke={
+                  isDone || isCurrent
+                    ? 'none'
+                    : palette.isDark
+                      ? 'none'
+                      : 'rgba(128,61,69,0.22)'
+                }
+                strokeWidth={0.5}
+                fillOpacity={isCurrent || isDone ? 1 : 0.72}
               />
             );
           })}
-          {/* Meru bead at top */}
-          <Circle cx={center} cy={center - radius - 8} r={4.5} fill={palette.secondary} />
+
+          {/* Meru (guru) bead at top */}
+          <Circle
+            cx={center}
+            cy={center - radius - 9}
+            r={5.8}
+            fill={palette.primary}
+            stroke={palette.isDark ? '#E8A34B' : '#C9963B'}
+            strokeWidth={1.4}
+          />
         </Svg>
 
         <View style={styles.centerLabel} pointerEvents="none">
@@ -73,7 +116,7 @@ export const VirtualMala = React.memo(function VirtualMala({
             {currentBead} / {MALA_BEAD_COUNT}
           </Text>
           <Text style={[styles.roundsText, { color: palette.secondary }]}>
-            {completedRounds} {completedRounds === 1 ? 'Round' : 'Rounds'}
+            {completedRounds} {completedRounds === 1 ? 'Mala' : 'Malas'} Done
           </Text>
         </View>
       </View>
@@ -96,13 +139,14 @@ const styles = StyleSheet.create({
   },
   labelCaption: {
     fontSize: 10,
-    fontWeight: '600',
+    fontWeight: '700',
     letterSpacing: 1,
   },
   beadCount: {
-    fontSize: 24,
+    fontSize: 25,
     fontWeight: '700',
     marginTop: 2,
+    fontVariant: ['tabular-nums'],
   },
   roundsText: {
     fontSize: 12,
