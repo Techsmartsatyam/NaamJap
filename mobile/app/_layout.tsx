@@ -1,10 +1,13 @@
 import { Tabs, usePathname, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
+import { LoginReminderModal } from '../src/components/auth/LoginReminderModal';
 import { DevotionalTabBar } from '../src/components/navigation/DevotionalTabBar';
 import { useAuthStore } from '../src/features/auth/authStore';
 import { useJapStore } from '../src/features/jap/japStore';
 import { useThemeStore } from '../src/theme/themeStore';
+import { API_BASE_URL } from '../src/utils/constants';
 
 export default function RootLayout() {
   const router = useRouter();
@@ -14,6 +17,11 @@ export default function RootLayout() {
   const palette = useThemeStore((s) => s.palette);
   const restoreSession = useAuthStore((s) => s.restoreSession);
   const authStatus = useAuthStore((s) => s.status);
+  const authSubmitting = useAuthStore((s) => s.submitting);
+  const reminderNextShowAt = useAuthStore((s) => s.reminderNextShowAt);
+  const dismissLoginReminder = useAuthStore((s) => s.dismissLoginReminder);
+  const continueAsGuest = useAuthStore((s) => s.continueAsGuest);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
     void initialize();
@@ -21,15 +29,77 @@ export default function RootLayout() {
     void restoreSession();
   }, [initialize, loadTheme, restoreSession]);
 
+  // Temporary development-only API connectivity check (GET /health)
   useEffect(() => {
-    if (authStatus === 'unauthenticated' && !pathname.startsWith('/auth')) {
-      router.replace('/auth/welcome');
+    if (!__DEV__) return;
+    const healthUrl = `${API_BASE_URL}/health`;
+    console.log(`[API Health Check] Testing ${healthUrl}`);
+    fetch(healthUrl)
+      .then(async (res) => {
+        const text = await res.text();
+        console.log(`[API Health Check] Status: ${res.status} ${res.statusText}`);
+        console.log(`[API Health Check] Response: ${text}`);
+      })
+      .catch((err) => {
+        console.log(
+          `[API Health Check] Failed: ${err instanceof Error ? err.message : String(err)}`
+        );
+      });
+  }, []);
+
+  // Periodic 15-minute reminder timer (single instance, cleaned up cleanly)
+  useEffect(() => {
+    if (authStatus === 'loading' || authStatus === 'authenticated') return;
+    if (reminderNextShowAt === null) return;
+
+    const delay = reminderNextShowAt - Date.now();
+    if (delay <= 0) {
+      setNowMs(Date.now());
+      return;
     }
-  }, [authStatus, pathname, router]);
+
+    const timer = setTimeout(() => {
+      setNowMs(Date.now());
+    }, delay);
+
+    return () => clearTimeout(timer);
+  }, [authStatus, reminderNextShowAt]);
+
+  // Re-evaluate reminder when returning from background to foreground
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        setNowMs(Date.now());
+      }
+    });
+    return () => sub.remove();
+  }, []);
+
+  const isReminderDue = reminderNextShowAt === null || nowMs >= reminderNextShowAt;
+  const shouldShowLoginReminder =
+    authStatus !== 'loading' &&
+    authStatus !== 'authenticated' &&
+    !authSubmitting &&
+    isReminderDue &&
+    !pathname.startsWith('/auth');
+
+  const handleReminderLogin = () => {
+    dismissLoginReminder();
+    router.push('/auth/mobile-login');
+  };
+
+  const handleReminderDismiss = () => {
+    void continueAsGuest();
+  };
 
   return (
     <>
       <StatusBar style={palette.isDark ? 'light' : 'dark'} />
+      <LoginReminderModal
+        visible={shouldShowLoginReminder}
+        onLogin={handleReminderLogin}
+        onDismiss={handleReminderDismiss}
+      />
       <Tabs
         tabBar={(props) =>
           pathname.startsWith('/auth') ? null : <DevotionalTabBar {...props} />

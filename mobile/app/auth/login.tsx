@@ -1,26 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { DevotionalAuthShell } from '../../src/components/auth/DevotionalAuthShell';
 import { useAuthStore } from '../../src/features/auth/authStore';
-import { useThemeStore } from '../../src/theme/themeStore';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function LoginScreen() {
   const router = useRouter();
-  const palette = useThemeStore((s) => s.palette);
   const { login, continueAsGuest, submitting, error, clearError } = useAuthStore();
 
   const [email, setEmail] = useState('');
@@ -53,129 +41,175 @@ export default function LoginScreen() {
   const displayError = localError || error;
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: palette.background }]}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.flex}
-      >
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <Text style={[styles.heading, { color: palette.primary }]}>Welcome Back</Text>
-          <Text style={[styles.subheading, { color: palette.subtleText }]}>
-            Sign in to sync your Naam Jap records across devices.
-          </Text>
+    <DevotionalAuthShell greeting="राधे राधे" tagline="Welcome Back">
+      <Text style={styles.formHeading}>Email Login</Text>
+      <Text style={styles.formSubheading}>
+        Sign in to sync your Naam Jap records across devices.
+      </Text>
 
-          {displayError ? (
-            <View style={[styles.errorBox, { backgroundColor: `${palette.primary}15` }]}>
-              <Text style={[styles.errorText, { color: palette.primary }]}>{displayError}</Text>
-            </View>
-          ) : null}
+      {displayError ? (
+        <View style={styles.errorBox}>
+          <Ionicons name="alert-circle-outline" size={16} color="#FFD7A8" />
+          <Text style={styles.errorText}>{displayError}</Text>
+        </View>
+      ) : null}
 
-          <View style={styles.field}>
-            <Text style={[styles.label, { color: palette.text }]}>Email Address</Text>
-            <TextInput
-              value={email}
-              onChangeText={setEmail}
-              placeholder="you@example.com"
-              placeholderTextColor={palette.subtleText}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              style={[
-                styles.input,
-                { backgroundColor: palette.card, borderColor: palette.border, color: palette.text },
-              ]}
-            />
-          </View>
+      <View style={styles.field}>
+        <Text style={styles.label}>Email Address</Text>
+        <TextInput
+          value={email}
+          onChangeText={setEmail}
+          placeholder="you@example.com"
+          placeholderTextColor="rgba(255, 248, 231, 0.45)"
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+          accessibilityLabel="Email Address"
+          style={styles.input}
+        />
+      </View>
 
-          <View style={styles.field}>
-            <Text style={[styles.label, { color: palette.text }]}>Password</Text>
-            <View
-              style={[
-                styles.passwordRow,
-                { backgroundColor: palette.card, borderColor: palette.border },
-              ]}
-            >
-              <TextInput
-                value={password}
-                onChangeText={setPassword}
-                placeholder="Enter your password"
-                placeholderTextColor={palette.subtleText}
-                secureTextEntry={!showPassword}
-                style={[styles.passwordInput, { color: palette.text }]}
-              />
-              <Pressable onPress={() => setShowPassword(!showPassword)} style={styles.eyeBtn}>
-                <Ionicons
-                  name={showPassword ? 'eye-off-outline' : 'eye-outline'}
-                  size={20}
-                  color={palette.subtleText}
-                />
-              </Pressable>
-            </View>
-          </View>
-
+      <View style={styles.field}>
+        <Text style={styles.label}>Password</Text>
+        <View style={styles.passwordRow}>
+          <TextInput
+            value={password}
+            onChangeText={setPassword}
+            placeholder="Enter your password"
+            placeholderTextColor="rgba(255, 248, 231, 0.45)"
+            secureTextEntry={!showPassword}
+            accessibilityLabel="Password"
+            style={styles.passwordInput}
+          />
           <Pressable
-            onPress={() => void handleLogin()}
-            disabled={submitting}
-            style={[styles.primaryBtn, { backgroundColor: palette.primary }]}
+            onPress={() => setShowPassword(!showPassword)}
+            accessibilityRole="button"
+            accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+            style={styles.eyeBtn}
           >
-            {submitting ? (
-              <ActivityIndicator color={palette.heroText} />
-            ) : (
-              <Text style={[styles.primaryBtnText, { color: palette.heroText }]}>Login</Text>
-            )}
+            <Ionicons
+              name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+              size={20}
+              color="#F2C272"
+            />
           </Pressable>
+        </View>
+      </View>
 
-          <View style={styles.links}>
-            <Pressable onPress={() => router.replace('/auth/signup')}>
-              <Text style={[styles.linkText, { color: palette.primary }]}>
-                Don&apos;t have an account? Create Account
-              </Text>
-            </Pressable>
-            <Pressable onPress={() => void handleGuest()}>
-              <Text style={[styles.linkText, { color: palette.secondary }]}>
-                Continue as Guest
-              </Text>
-            </Pressable>
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+      <Pressable
+        onPress={() => void handleLogin()}
+        disabled={submitting}
+        accessibilityRole="button"
+        accessibilityLabel="Login"
+        style={({ pressed }) => [
+          styles.primaryBtn,
+          submitting && styles.btnDisabled,
+          pressed && styles.pressed,
+        ]}
+      >
+        {submitting ? (
+          <ActivityIndicator color="#392B25" />
+        ) : (
+          <>
+            <Text style={styles.primaryBtnText}>Login</Text>
+            <Ionicons name="arrow-forward" size={18} color="#392B25" />
+          </>
+        )}
+      </Pressable>
+
+      <View style={styles.links}>
+        <Pressable onPress={() => router.replace('/auth/mobile-login')}>
+          <Text style={styles.linkGold}>Login with Mobile OTP</Text>
+        </Pressable>
+        <View style={styles.linksRow}>
+          <Pressable onPress={() => router.replace('/auth/signup')}>
+            <Text style={styles.linkIvory}>Create Account</Text>
+          </Pressable>
+          <Text style={styles.dot}>•</Text>
+          <Pressable onPress={() => void handleGuest()}>
+            <Text style={styles.linkIvory}>Continue as Guest</Text>
+          </Pressable>
+        </View>
+      </View>
+    </DevotionalAuthShell>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  flex: { flex: 1 },
-  content: { padding: 24, gap: 16, justifyContent: 'center', flexGrow: 1 },
-  heading: { fontSize: 26, fontWeight: '700' },
-  subheading: { fontSize: 13, marginBottom: 6 },
-  errorBox: { padding: 12, borderRadius: 12 },
-  errorText: { fontSize: 13, fontWeight: '600' },
-  field: { gap: 6 },
-  label: { fontSize: 13, fontWeight: '600' },
-  input: {
+  formHeading: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#FFF8E7',
+    textAlign: 'center',
+  },
+  formSubheading: {
+    fontSize: 12.5,
+    color: '#E8D8C3',
+    textAlign: 'center',
+    lineHeight: 18,
+  },
+  errorBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(169, 50, 38, 0.35)',
     borderWidth: 1,
-    borderRadius: 14,
+    borderColor: 'rgba(242, 194, 114, 0.45)',
+    borderRadius: 12,
+    padding: 10,
+  },
+  errorText: {
+    flex: 1,
+    fontSize: 12.5,
+    color: '#FFE5C4',
+    fontWeight: '600',
+  },
+  field: { gap: 6 },
+  label: { fontSize: 13, fontWeight: '600', color: '#F2C272' },
+  input: {
+    borderWidth: 1.2,
+    borderColor: '#C9963B',
+    borderRadius: 16,
+    backgroundColor: 'rgba(255, 248, 231, 0.1)',
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 15,
+    color: '#FFF8E7',
   },
   passwordRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
-    borderRadius: 14,
+    borderWidth: 1.2,
+    borderColor: '#C9963B',
+    borderRadius: 16,
+    backgroundColor: 'rgba(255, 248, 231, 0.1)',
     paddingLeft: 14,
   },
-  passwordInput: { flex: 1, paddingVertical: 12, fontSize: 15 },
+  passwordInput: {
+    flex: 1,
+    paddingVertical: 12,
+    fontSize: 15,
+    color: '#FFF8E7',
+  },
   eyeBtn: { padding: 12 },
   primaryBtn: {
-    paddingVertical: 14,
-    borderRadius: 14,
+    flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 6,
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 14,
+    borderRadius: 16,
+    backgroundColor: '#E8B85C',
+    borderWidth: 1,
+    borderColor: '#F5D68E',
+    marginTop: 4,
   },
-  primaryBtnText: { fontSize: 15, fontWeight: '700' },
-  links: { alignItems: 'center', gap: 12, marginTop: 10 },
-  linkText: { fontSize: 14, fontWeight: '600' },
+  btnDisabled: { opacity: 0.7 },
+  primaryBtnText: { fontSize: 15.5, fontWeight: '700', color: '#392B25' },
+  links: { alignItems: 'center', gap: 10, marginTop: 6 },
+  linksRow: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
+  linkGold: { fontSize: 13.5, fontWeight: '600', color: '#F2C272' },
+  linkIvory: { fontSize: 13, fontWeight: '600', color: '#F5E6D3' },
+  dot: { color: 'rgba(242, 194, 114, 0.6)' },
+  pressed: { opacity: 0.85 },
 });

@@ -6,6 +6,7 @@ import { useJapStore } from '../jap/japStore';
 
 const TOKEN_KEY = 'radha_naam_auth_token';
 const AUTH_MODE_KEY = 'auth_mode';
+export const LOGIN_REMINDER_INTERVAL_MS = 15 * 60 * 1000; // 15 minutes
 
 export type AuthStatus = 'loading' | 'authenticated' | 'guest' | 'unauthenticated';
 
@@ -16,8 +17,11 @@ interface AuthStoreState {
   submitting: boolean;
   error: string | null;
   syncMessage: string | null;
+  reminderDismissedForSession: boolean;
+  reminderNextShowAt: number | null;
 
   restoreSession: () => Promise<void>;
+  dismissLoginReminder: () => void;
   continueAsGuest: () => Promise<void>;
   login: (email: string, password: string) => Promise<boolean>;
   register: (name: string, email: string, password: string) => Promise<boolean>;
@@ -36,8 +40,15 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
   submitting: false,
   error: null,
   syncMessage: null,
+  reminderDismissedForSession: false,
+  reminderNextShowAt: null,
 
   clearError: () => set({ error: null }),
+  dismissLoginReminder: () =>
+    set({
+      reminderDismissedForSession: true,
+      reminderNextShowAt: Date.now() + LOGIN_REMINDER_INTERVAL_MS,
+    }),
 
   restoreSession: async () => {
     try {
@@ -51,6 +62,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
           const status = (err as Error & { status?: number }).status;
           if (status === 401 || status === 403) {
             await SecureStore.deleteItemAsync(TOKEN_KEY);
+            await japRepository.setPreference(AUTH_MODE_KEY, 'unauthenticated');
             set({ status: 'unauthenticated', user: null, token: null });
             return;
           }
@@ -73,7 +85,14 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
 
   continueAsGuest: async () => {
     await japRepository.setPreference(AUTH_MODE_KEY, 'guest');
-    set({ status: 'guest', user: null, token: null, error: null });
+    set({
+      status: 'guest',
+      user: null,
+      token: null,
+      error: null,
+      reminderDismissedForSession: true,
+      reminderNextShowAt: Date.now() + LOGIN_REMINDER_INTERVAL_MS,
+    });
   },
 
   login: async (email, password) => {
@@ -82,7 +101,15 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
       const { user, token } = await authService.login(email.trim(), password);
       await SecureStore.setItemAsync(TOKEN_KEY, token);
       await japRepository.setPreference(AUTH_MODE_KEY, 'authenticated');
-      set({ status: 'authenticated', user, token, submitting: false, error: null });
+      set({
+        status: 'authenticated',
+        user,
+        token,
+        submitting: false,
+        error: null,
+        reminderDismissedForSession: false,
+        reminderNextShowAt: null,
+      });
       void get().syncCurrentJapToAccount();
       return true;
     } catch (err) {
@@ -100,7 +127,15 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
       const { user, token } = await authService.register(name.trim(), email.trim(), password);
       await SecureStore.setItemAsync(TOKEN_KEY, token);
       await japRepository.setPreference(AUTH_MODE_KEY, 'authenticated');
-      set({ status: 'authenticated', user, token, submitting: false, error: null });
+      set({
+        status: 'authenticated',
+        user,
+        token,
+        submitting: false,
+        error: null,
+        reminderDismissedForSession: false,
+        reminderNextShowAt: null,
+      });
       void get().syncCurrentJapToAccount();
       return true;
     } catch (err) {
@@ -148,7 +183,15 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
       const { user, token } = await authService.verifyOtp(mobileNumber, otp);
       await SecureStore.setItemAsync(TOKEN_KEY, token);
       await japRepository.setPreference(AUTH_MODE_KEY, 'authenticated');
-      set({ status: 'authenticated', user, token, submitting: false, error: null });
+      set({
+        status: 'authenticated',
+        user,
+        token,
+        submitting: false,
+        error: null,
+        reminderDismissedForSession: false,
+        reminderNextShowAt: null,
+      });
       void get().syncCurrentJapToAccount();
       return true;
     } catch (err) {
@@ -163,7 +206,15 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
   logout: async () => {
     await SecureStore.deleteItemAsync(TOKEN_KEY);
     await japRepository.setPreference(AUTH_MODE_KEY, 'unauthenticated');
-    set({ status: 'unauthenticated', user: null, token: null, error: null, syncMessage: null });
+    set({
+      status: 'unauthenticated',
+      user: null,
+      token: null,
+      error: null,
+      syncMessage: null,
+      reminderDismissedForSession: true,
+      reminderNextShowAt: Date.now() + LOGIN_REMINDER_INTERVAL_MS,
+    });
   },
 
   syncCurrentJapToAccount: async () => {
