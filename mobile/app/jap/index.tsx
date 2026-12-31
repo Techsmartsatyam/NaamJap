@@ -1,6 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  Alert,
+  ImageBackground,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { SaveRecordAuthModal } from '../../src/components/auth/SaveRecordAuthModal';
 import { CounterControls } from '../../src/components/jap/CounterControls';
 import { JapCounter } from '../../src/components/jap/JapCounter';
@@ -13,6 +21,8 @@ import { useHaptics } from '../../src/hooks/useHaptics';
 import { useVolumeUpJap } from '../../src/hooks/useVolumeUpJap';
 import { useThemeStore } from '../../src/theme/themeStore';
 import { DEFAULT_MANTRAS } from '../../src/utils/constants';
+
+const JAP_BG_IMAGE = require('../../assets/images/jap-bg-lotus.jpg');
 
 export default function NaamJapScreen() {
   const palette = useThemeStore((s) => s.palette);
@@ -56,115 +66,127 @@ export default function NaamJapScreen() {
     Alert.alert(res.ok ? 'Saved' : 'Sync Notice', res.message);
   };
 
+  // Theme-aware subtle translucent overlay so the lotus mandala remains gentle & readable
+  const backdropOverlay = palette.isDark
+    ? 'rgba(24, 18, 16, 0.88)'
+    : palette.id === 'radha_lavender'
+      ? 'rgba(247, 243, 250, 0.78)'
+      : 'rgba(255, 248, 231, 0.45)';
+
   return (
-    <ScrollView
-      style={[styles.container, { backgroundColor: palette.background }]}
-      contentContainerStyle={styles.content}
-      showsVerticalScrollIndicator={false}
-    >
-      {/* Mantra Selector */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.mantraRow}
-      >
-        {DEFAULT_MANTRAS.map((m) => {
-          const active = m.id === mantraId;
-          return (
-            <Pressable
-              key={m.id}
-              onPress={() => void selectMantra(m.id)}
-              style={[
-                styles.mantraChip,
-                {
-                  backgroundColor: active ? palette.primary : palette.card,
-                  borderColor: active ? palette.primary : palette.border,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.mantraChipText,
-                  { color: active ? palette.heroText : palette.text },
-                ]}
-              >
-                {m.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+    <ImageBackground source={JAP_BG_IMAGE} resizeMode="cover" style={styles.bg}>
+      <View style={[styles.overlay, { backgroundColor: backdropOverlay }]}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Mantra Selector */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.mantraRow}
+          >
+            {DEFAULT_MANTRAS.map((m) => {
+              const active = m.id === mantraId;
+              return (
+                <Pressable
+                  key={m.id}
+                  onPress={() => void selectMantra(m.id)}
+                  style={[
+                    styles.mantraChip,
+                    {
+                      backgroundColor: active ? palette.primary : `${palette.card}E8`,
+                      borderColor: active ? palette.primary : palette.border,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.mantraChipText,
+                      { color: active ? palette.heroText : palette.text },
+                    ]}
+                  >
+                    {m.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
 
-      {/* Main Counter */}
-      <View style={styles.centerBlock}>
-        <JapCounter
-          count={japCount}
-          mantraLabel={activeMantra.label}
-          mantraDevanagari={activeMantra.devanagari}
-          onIncrement={handleIncrement}
-        />
+          {/* Main Counter */}
+          <View style={styles.centerBlock}>
+            <JapCounter
+              count={japCount}
+              mantraLabel={activeMantra.label}
+              mantraDevanagari={activeMantra.devanagari}
+              onIncrement={handleIncrement}
+            />
+          </View>
+
+          {/* Controls */}
+          <CounterControls
+            canUndo={historyStack.length > 0 || japCount > 0}
+            onUndo={undo}
+            onReset={reset}
+          />
+
+          {/* Progress Summary */}
+          <JapProgress
+            todayCount={todayCount}
+            completedRounds={completedRounds}
+            currentBead={mala.currentBead}
+          />
+
+          {/* 108-Bead Virtual Mala */}
+          <View
+            style={[
+              styles.malaCard,
+              {
+                backgroundColor: `${palette.card}E6`,
+                borderColor: palette.border,
+              },
+            ]}
+          >
+            <VirtualMala currentBead={mala.currentBead} completedRounds={completedRounds} />
+          </View>
+
+          <Pressable
+            onPress={() => void handleSaveOnline()}
+            style={[
+              styles.syncButton,
+              { backgroundColor: `${palette.card}F0`, borderColor: palette.secondary },
+            ]}
+          >
+            <Ionicons name="cloud-upload-outline" size={16} color={palette.secondary} />
+            <Text style={[styles.syncButtonText, { color: palette.secondary }]}>
+              Save Records to Account
+            </Text>
+          </Pressable>
+
+          <Text style={[styles.volumeNote, { color: palette.subtleText }]}>
+            {isNativeSupported
+              ? 'Physical Volume Up button active on this screen.'
+              : 'Physical Volume Up requires an Android Development Build (not supported in Expo Go).'}
+          </Text>
+
+          <SaveRecordAuthModal
+            visible={authModalVisible}
+            onClose={() => setAuthModalVisible(false)}
+          />
+        </ScrollView>
       </View>
-
-      {/* Controls */}
-      <CounterControls
-        canUndo={historyStack.length > 0 || japCount > 0}
-        onUndo={undo}
-        onReset={reset}
-      />
-
-      {/* Progress Summary */}
-      <JapProgress
-        todayCount={todayCount}
-        completedRounds={completedRounds}
-        currentBead={mala.currentBead}
-      />
-
-      {/* 108-Bead Virtual Mala */}
-      <View
-        style={[
-          styles.malaCard,
-          { backgroundColor: palette.card, borderColor: palette.border },
-        ]}
-      >
-        <VirtualMala currentBead={mala.currentBead} completedRounds={completedRounds} />
-      </View>
-
-      <Pressable
-        onPress={() => void handleSaveOnline()}
-        style={[
-          styles.syncButton,
-          { backgroundColor: palette.card, borderColor: palette.secondary },
-        ]}
-      >
-        <Ionicons name="cloud-upload-outline" size={16} color={palette.secondary} />
-        <Text style={[styles.syncButtonText, { color: palette.secondary }]}>
-          Save Records to Account
-        </Text>
-      </Pressable>
-
-      <Text style={[styles.volumeNote, { color: palette.subtleText }]}>
-        {isNativeSupported
-          ? 'Physical Volume Up button active on this screen.'
-          : 'Physical Volume Up requires an Android Development Build (not supported in Expo Go).'}
-      </Text>
-
-      <SaveRecordAuthModal
-        visible={authModalVisible}
-        onClose={() => setAuthModalVisible(false)}
-      />
-    </ScrollView>
+    </ImageBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
+  bg: { flex: 1 },
+  overlay: { flex: 1 },
   content: {
     padding: 16,
     gap: 16,
     alignItems: 'center',
-    paddingBottom: 28,
+    paddingBottom: 30,
   },
   mantraRow: {
     gap: 8,
@@ -183,10 +205,10 @@ const styles = StyleSheet.create({
   centerBlock: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 4,
+    paddingVertical: 6,
   },
   malaCard: {
-    borderRadius: 20,
+    borderRadius: 22,
     borderWidth: 1,
     padding: 14,
     width: '100%',

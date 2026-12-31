@@ -1,9 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ImageBackground, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuthStore } from '../../src/features/auth/authStore';
 import { useThemeStore } from '../../src/theme/themeStore';
+
+const TEMPLE_IMAGE = require('../../assets/images/temple-vrindavan.jpg');
 
 export default function WelcomeScreen() {
   const router = useRouter();
@@ -17,24 +19,28 @@ export default function WelcomeScreen() {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: palette.background }]}>
-      <View style={styles.content}>
-        <View style={styles.brandBlock}>
-          <View
-            style={[
-              styles.iconCircle,
-              { backgroundColor: `${palette.primary}15`, borderColor: palette.primary },
-            ]}
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        <View style={styles.bannerWrap}>
+          <ImageBackground
+            source={TEMPLE_IMAGE}
+            resizeMode="cover"
+            style={styles.banner}
+            imageStyle={styles.bannerRadius}
           >
-            <Ionicons name="flower" size={44} color={palette.primary} />
-          </View>
-          <Text style={[styles.title, { color: palette.primary }]}>Radha Naam</Text>
-          <Text style={[styles.subtitle, { color: palette.subtleText }]}>
-            Digital Naam Jap &amp; Spiritual Knowledge Platform
-          </Text>
+            <View style={styles.bannerOverlay}>
+              <View style={styles.iconCircle}>
+                <Ionicons name="flower" size={38} color="#F2C272" />
+              </View>
+              <Text style={styles.brandTitle}>श्री राधा नाम</Text>
+              <Text style={styles.brandSubtitle}>
+                Digital Naam Jap &amp; Spiritual Knowledge Platform
+              </Text>
+            </View>
+          </ImageBackground>
         </View>
 
         <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
-          <Text style={[styles.welcomeHeading, { color: palette.text }]}>Radhe Radhe</Text>
+          <Text style={[styles.welcomeHeading, { color: palette.primary }]}>राधे राधे</Text>
           <Text style={[styles.welcomeBody, { color: palette.subtleText }]}>
             Sign in to save your Jap records across devices, or continue as a Guest for peaceful
             offline Naam Jap.
@@ -86,85 +92,65 @@ export default function WelcomeScreen() {
             </Text>
           </Pressable>
         </View>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: {
-    flex: 1,
-    padding: 24,
+  scrollContent: {
+    flexGrow: 1,
+    padding: 20,
     justifyContent: 'center',
-    gap: 28,
+    gap: 20,
   },
-  brandBlock: {
+  bannerWrap: {
+    borderRadius: 24,
+    overflow: 'hidden',
+    elevation: 4,
+  },
+  banner: { width: '100%', height: 220, justifyContent: 'center' },
+  bannerRadius: { borderRadius: 24 },
+  bannerOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(46, 20, 24, 0.56)',
     alignItems: 'center',
-    gap: 8,
+    justifyContent: 'center',
+    padding: 20,
+    gap: 6,
   },
   iconCircle: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    borderWidth: 2,
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    borderWidth: 1.5,
+    borderColor: '#F2C272',
+    backgroundColor: 'rgba(56, 23, 28, 0.45)',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 6,
+    marginBottom: 4,
   },
-  title: {
-    fontSize: 30,
-    fontWeight: '700',
-  },
-  subtitle: {
-    fontSize: 13,
-    textAlign: 'center',
-  },
+  brandTitle: { fontSize: 28, fontWeight: '700', color: '#FFF8E7' },
+  brandSubtitle: { fontSize: 12, color: '#F2E5D5', textAlign: 'center' },
   card: {
     borderRadius: 22,
     borderWidth: 1,
     padding: 20,
     gap: 12,
   },
-  welcomeHeading: {
-    fontSize: 20,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  welcomeBody: {
-    fontSize: 13,
-    lineHeight: 19,
-    textAlign: 'center',
-    marginBottom: 6,
-  },
-  primaryBtn: {
-    paddingVertical: 14,
-    borderRadius: 14,
-    alignItems: 'center',
-  },
-  primaryBtnText: {
-    fontSize: 15,
-    fontWeight: '700',
-  },
+  welcomeHeading: { fontSize: 24, fontWeight: '700', textAlign: 'center' },
+  welcomeBody: { fontSize: 13, lineHeight: 19, textAlign: 'center', marginBottom: 4 },
+  primaryBtn: { paddingVertical: 14, borderRadius: 14, alignItems: 'center' },
+  primaryBtnText: { fontSize: 15, fontWeight: '700' },
   secondaryBtn: {
     paddingVertical: 14,
     borderRadius: 14,
     borderWidth: 1.5,
     alignItems: 'center',
   },
-  secondaryBtnText: {
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  guestBtn: {
-    paddingVertical: 10,
-    alignItems: 'center',
-  },
-  guestBtnText: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  pressed: {
-    opacity: 0.85,
-  },
+  secondaryBtnText: { fontSize: 15, fontWeight: '700' },
+  guestBtn: { paddingVertical: 10, alignItems: 'center' },
+  guestBtnText: { fontSize: 14, fontWeight: '600' },
+  pressed: { opacity: 0.85 },
 });
