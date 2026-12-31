@@ -1,7 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { LotusDivider } from '../../src/components/artwork/DevotionalArtwork';
+import { DevotionalCard } from '../../src/components/ui/DevotionalCard';
 import { useAuthStore } from '../../src/features/auth/authStore';
+import { theme } from '../../src/theme/theme';
 import { useJapStore } from '../../src/features/jap/japStore';
 import { THEMES, type ThemeId } from '../../src/theme/colors';
 import { useThemeStore } from '../../src/theme/themeStore';
@@ -91,8 +94,8 @@ export default function SettingsScreen() {
         </View>
       </View>
 
-      {/* Haptics */}
-      <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
+      <Text style={styles.sectionLabel}>PREFERENCES</Text>
+      <DevotionalCard>
         <View style={styles.row}>
           <View style={styles.textCol}>
             <Text style={[styles.title, { color: palette.primary }]}>Haptic Feedback</Text>
@@ -103,29 +106,56 @@ export default function SettingsScreen() {
           <Switch
             value={hapticsEnabled}
             onValueChange={toggleHaptics}
+            accessibilityLabel="Toggle haptic feedback"
             trackColor={{ false: palette.border, true: palette.secondary }}
             thumbColor={palette.card}
           />
         </View>
-      </View>
+      </DevotionalCard>
 
-      {/* SQLite Status */}
-      <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
-        <Text style={[styles.title, { color: palette.primary }]}>Offline SQLite Storage</Text>
+      <LotusDivider />
+
+      <Text style={styles.sectionLabel}>STORAGE & DEVICE</Text>
+      <DevotionalCard>
+        <View style={styles.statusHeader}>
+          <Text style={[styles.title, { color: palette.primary }]}>Offline SQLite Storage</Text>
+          <View
+            style={[
+              styles.badge,
+              error ? styles.badgeError : initialized ? styles.badgeOk : styles.badgeLoading,
+            ]}
+          >
+            <Text
+              style={[
+                styles.badgeText,
+                error
+                  ? styles.badgeTextError
+                  : initialized
+                    ? styles.badgeTextOk
+                    : styles.badgeTextLoading,
+              ]}
+            >
+              {error ? 'Error' : initialized ? 'Active' : 'Loading'}
+            </Text>
+          </View>
+        </View>
         <Text style={[styles.subtitle, { color: palette.subtleText }]}>
-          Status:{' '}
-          {initialized ? (error ? `Error: ${error}` : 'Initialized & Active') : 'Loading...'}
+          {initialized
+            ? error
+              ? `Storage error: ${error}`
+              : 'Local database is initialized and saving your Jaap progress automatically.'
+            : 'Initializing local SQLite database...'}
         </Text>
-      </View>
+      </DevotionalCard>
 
-      {/* Hardware Volume Notice */}
-      <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
+      <Text style={styles.sectionLabel}>UPCOMING HARDWARE</Text>
+      <DevotionalCard>
         <Text style={[styles.title, { color: palette.primary }]}>Hardware Volume Button</Text>
         <Text style={[styles.subtitle, { color: palette.subtleText }]}>
           Planned for a later phase. Physical Android volume-button counting requires a custom
           Kotlin Expo native module and development build.
         </Text>
-      </View>
+      </DevotionalCard>
     </ScrollView>
   );
 }
@@ -138,6 +168,14 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 14,
     paddingBottom: 28,
+  },
+  sectionLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1.1,
+    color: theme.colors.subtleText,
+    marginTop: theme.spacing.sm,
+    marginLeft: 4,
   },
   card: {
     borderRadius: 18,
@@ -152,6 +190,39 @@ const styles = StyleSheet.create({
   },
   textCol: {
     flex: 1,
+  },
+  statusHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 4,
+  },
+  badge: {
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: theme.radius.full,
+  },
+  badgeOk: {
+    backgroundColor: '#E6F2EF',
+  },
+  badgeError: {
+    backgroundColor: '#FDEDEC',
+  },
+  badgeLoading: {
+    backgroundColor: '#FEF5E7',
+  },
+  badgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  badgeTextOk: {
+    color: theme.colors.peacockGreen,
+  },
+  badgeTextError: {
+    color: theme.colors.danger,
+  },
+  badgeTextLoading: {
+    color: theme.colors.saffron,
   },
   title: {
     fontSize: 16,

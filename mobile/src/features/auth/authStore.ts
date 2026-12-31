@@ -1,4 +1,4 @@
-import * as SecureStore from 'expo-secure-store';
+import { secureStorage } from '../../services/secureStorage';
 import { create } from 'zustand';
 import { japRepository } from '../../database/japRepository';
 import { authService, type AuthUser } from '../../services/authService';
@@ -38,7 +38,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
 
   restoreSession: async () => {
     try {
-      const token = await SecureStore.getItemAsync(TOKEN_KEY);
+      const token = await secureStorage.getItem(TOKEN_KEY);
       if (token) {
         try {
           const { user } = await authService.me(token);
@@ -47,7 +47,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
         } catch (err) {
           const status = (err as Error & { status?: number }).status;
           if (status === 401 || status === 403) {
-            await SecureStore.deleteItemAsync(TOKEN_KEY);
+            await secureStorage.deleteItem(TOKEN_KEY);
             set({ status: 'unauthenticated', user: null, token: null });
             return;
           }
@@ -77,7 +77,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
     set({ submitting: true, error: null });
     try {
       const { user, token } = await authService.login(email.trim(), password);
-      await SecureStore.setItemAsync(TOKEN_KEY, token);
+      await secureStorage.setItem(TOKEN_KEY, token);
       await japRepository.setPreference(AUTH_MODE_KEY, 'authenticated');
       set({ status: 'authenticated', user, token, submitting: false, error: null });
       void get().syncCurrentJapToAccount();
@@ -95,7 +95,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
     set({ submitting: true, error: null });
     try {
       const { user, token } = await authService.register(name.trim(), email.trim(), password);
-      await SecureStore.setItemAsync(TOKEN_KEY, token);
+      await secureStorage.setItem(TOKEN_KEY, token);
       await japRepository.setPreference(AUTH_MODE_KEY, 'authenticated');
       set({ status: 'authenticated', user, token, submitting: false, error: null });
       void get().syncCurrentJapToAccount();
@@ -110,7 +110,7 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
   },
 
   logout: async () => {
-    await SecureStore.deleteItemAsync(TOKEN_KEY);
+    await secureStorage.deleteItem(TOKEN_KEY);
     await japRepository.setPreference(AUTH_MODE_KEY, 'unauthenticated');
     set({ status: 'unauthenticated', user: null, token: null, error: null, syncMessage: null });
   },

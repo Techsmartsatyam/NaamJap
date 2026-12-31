@@ -2,13 +2,21 @@ import { Ionicons } from '@expo/vector-icons';
 import { Link, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  LotusDivider,
+  RadhaKrishnaHeroIllustration,
+} from '../src/components/artwork/DevotionalArtwork';
 import { JapProgress } from '../src/components/jap/JapProgress';
+import { DevotionalCard } from '../src/components/ui/DevotionalCard';
+import { SectionHeader } from '../src/components/ui/SectionHeader';
+import { StatusBanner } from '../src/components/ui/StatusBanner';
 import { calculateMalaState } from '../src/features/jap/japLogic';
 import { useJapStore } from '../src/features/jap/japStore';
 import { apiFetch } from '../src/services/contentApi';
 import { useThemeStore } from '../src/theme/themeStore';
+import { theme } from '../src/theme/theme';
 import type { Granth, PanchangDay, Verse } from '../src/types';
-import { DEFAULT_MANTRAS } from '../src/utils/constants';
+import { DEFAULT_MANTRAS, MALA_BEAD_COUNT } from '../src/utils/constants';
 
 const SHORTCUTS = [
   { route: '/more/sankalp', title: 'Sankalp', desc: 'Personal goals without pressure', icon: 'flag-outline' as const },
@@ -22,9 +30,11 @@ const SHORTCUTS = [
 export default function HomeScreen() {
   const router = useRouter();
   const palette = useThemeStore((s) => s.palette);
-  const { mantraId, japCount, completedRounds, todayCount, error } = useJapStore();
+  const { mantraId, japCount, completedRounds, todayCount, loading, initialized, error } =
+    useJapStore();
   const activeMantra = DEFAULT_MANTRAS.find((m) => m.id === mantraId) || DEFAULT_MANTRAS[0];
   const mala = calculateMalaState(japCount, japCount);
+  const malaProgressPct = Math.round((mala.currentBead / MALA_BEAD_COUNT) * 100);
 
   const [dailyShlok, setDailyShlok] = useState<{ verse: Verse; granthTitle: string } | null>(null);
   const [granths, setGranths] = useState<Granth[]>([]);
@@ -48,26 +58,33 @@ export default function HomeScreen() {
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      {error && (
-        <View style={[styles.errorBanner, { backgroundColor: palette.cardAlt, borderColor: palette.primary }]}>
-          <Text style={[styles.errorText, { color: palette.primary }]}>{error}</Text>
-        </View>
-      )}
+      {loading && !initialized ? (
+        <StatusBanner variant="loading" message="Loading your Naam Jap progress..." />
+      ) : null}
+
+      {error ? <StatusBanner variant="error" message={`Storage notice: ${error}`} /> : null}
 
       {/* Hero Welcome Banner */}
       <View style={[styles.heroCard, { backgroundColor: palette.heroBg }]}>
-        <View style={styles.heroHeader}>
-          <Text style={[styles.badge, { color: palette.accent }]}>RADHA NAAM • DEMO v0.1</Text>
-          <Ionicons name="flower-outline" size={20} color={palette.accent} />
+        <View style={styles.heroRow}>
+          <View style={styles.heroTextCol}>
+            <Text style={[styles.badge, { color: palette.accent }]}>RADHA NAAM â€¢ DAILY PRACTICE</Text>
+            <Text style={[styles.greeting, { color: palette.heroText }]}>Radhe Radhe</Text>
+            <Text style={[styles.devanagariMantra, { color: palette.accent }]}>
+              {activeMantra.devanagari}
+            </Text>
+            <Text style={[styles.subtitle, { color: palette.heroSubtext }]}>
+              Your peaceful space for Naam Jap, verified spiritual reading, personal reflection, and
+              mindful devotion.
+            </Text>
+          </View>
+          <RadhaKrishnaHeroIllustration size={96} />
         </View>
-        <Text style={[styles.greeting, { color: palette.heroText }]}>Radhe Radhe</Text>
-        <Text style={[styles.subtitle, { color: palette.heroSubtext }]}>
-          Your peaceful space for Naam Jap, verified spiritual reading, personal reflection, and
-          mindful devotion.
-        </Text>
 
         <Link href="/jap" asChild>
           <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Start Naam Jap"
             style={({ pressed }) => [
               styles.ctaButton,
               { backgroundColor: palette.accent },
@@ -75,28 +92,40 @@ export default function HomeScreen() {
             ]}
           >
             <Ionicons name="play-circle-outline" size={18} color="#2D2233" />
-            <Text style={styles.ctaText}>Quick Start Naam Jap</Text>
+            <Text style={styles.ctaText}>Start Naam Jap â†’</Text>
           </Pressable>
         </Link>
       </View>
 
+      <LotusDivider />
+
       {/* Active Mantra & Stats */}
       <View style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: palette.primary }]}>
-          Active Mantra: {activeMantra.label} ({activeMantra.devanagari})
-        </Text>
+        <SectionHeader title="Active Mantra" badge={activeMantra.label} />
         <JapProgress
           todayCount={todayCount}
           completedRounds={completedRounds}
           currentBead={mala.currentBead}
         />
+
+        <DevotionalCard style={styles.progressBarCard}>
+          <View style={styles.progressBarHeader}>
+            <Text style={styles.progressBarLabel}>Current Mala Progress</Text>
+            <Text style={styles.progressBarValue}>
+              {mala.currentBead} / {MALA_BEAD_COUNT} beads ({malaProgressPct}%)
+            </Text>
+          </View>
+          <View style={styles.progressTrack}>
+            <View style={[styles.progressFill, { width: `${malaProgressPct}%` }]} />
+          </View>
+        </DevotionalCard>
       </View>
 
       {/* Daily Shlok */}
       {dailyShlok && (
         <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
           <Text style={[styles.shlokTag, { color: palette.primary }]}>
-            DAILY SHLOK • VERIFIED SAMPLE
+            DAILY SHLOK â€¢ VERIFIED SAMPLE
           </Text>
           <Text style={[styles.shlokTitle, { color: palette.text }]}>{dailyShlok.granthTitle}</Text>
           {dailyShlok.verse.sanskrit ? (
@@ -145,7 +174,7 @@ export default function HomeScreen() {
             <Text style={[styles.sectionTitle, { color: palette.primary }]}>Granth Library</Text>
             <Pressable onPress={() => router.push('/granth')}>
               <Text style={{ color: palette.secondary, fontSize: 12, fontWeight: '600' }}>
-                View All →
+                View All â†’
               </Text>
             </Pressable>
           </View>
@@ -167,6 +196,14 @@ export default function HomeScreen() {
           </View>
         </View>
       )}
+
+      <DevotionalCard>
+        <Text style={styles.infoTitle}>Offline-First SQLite Persistence</Text>
+        <Text style={styles.infoBody}>
+          Your Naam Jap counts, completed malas, and daily progress are saved locally on your device
+          using Expo SQLiteâ€”no internet connection required.
+        </Text>
+      </DevotionalCard>
     </ScrollView>
   );
 }
@@ -207,4 +244,15 @@ const styles = StyleSheet.create({
   gridDesc: { fontSize: 11, lineHeight: 15 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   granthChip: { width: '48%', borderRadius: 12, borderWidth: 1, padding: 10, gap: 2 },
+  heroRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: theme.spacing.sm },
+  heroTextCol: { flex: 1 },
+  devanagariMantra: { fontSize: 16, fontWeight: '600', marginTop: 4 },
+  progressBarCard: { padding: theme.spacing.md, gap: theme.spacing.xs },
+  progressBarHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  progressBarLabel: { fontSize: 12, fontWeight: '600', color: theme.colors.subtleText },
+  progressBarValue: { fontSize: 12, fontWeight: '700', color: theme.colors.maroon },
+  progressTrack: { height: 8, backgroundColor: '#EFE4CE', borderRadius: theme.radius.full, overflow: 'hidden', marginTop: 4 },
+  progressFill: { height: '100%', backgroundColor: theme.colors.peacockGreen, borderRadius: theme.radius.full },
+  infoTitle: { fontSize: 14, fontWeight: '700', color: theme.colors.peacockGreen, marginBottom: 4 },
+  infoBody: { fontSize: 13, color: theme.colors.subtleText, lineHeight: 19 },
 });

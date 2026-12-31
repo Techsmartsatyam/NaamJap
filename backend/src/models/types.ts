@@ -145,6 +145,7 @@ export interface UserRecord {
   name: string;
   email: string;
   passwordHash: string;
+  googleId?: string;
   role: 'user' | 'admin';
   createdAt: string;
 }

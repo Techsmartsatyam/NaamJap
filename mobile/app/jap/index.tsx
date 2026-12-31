@@ -1,17 +1,21 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { LotusDivider } from '../../src/components/artwork/DevotionalArtwork';
 import { SaveRecordAuthModal } from '../../src/components/auth/SaveRecordAuthModal';
 import { CounterControls } from '../../src/components/jap/CounterControls';
 import { JapCounter } from '../../src/components/jap/JapCounter';
 import { JapProgress } from '../../src/components/jap/JapProgress';
 import { VirtualMala } from '../../src/components/jap/VirtualMala';
 import { useAuthStore } from '../../src/features/auth/authStore';
+import { DevotionalCard } from '../../src/components/ui/DevotionalCard';
+import { StatusBanner } from '../../src/components/ui/StatusBanner';
 import { calculateMalaState } from '../../src/features/jap/japLogic';
 import { useJapStore } from '../../src/features/jap/japStore';
 import { useHaptics } from '../../src/hooks/useHaptics';
 import { useVolumeUpJap } from '../../src/hooks/useVolumeUpJap';
 import { useThemeStore } from '../../src/theme/themeStore';
+import { theme } from '../../src/theme/theme';
 import { DEFAULT_MANTRAS } from '../../src/utils/constants';
 
 export default function NaamJapScreen() {
@@ -30,14 +34,22 @@ export default function NaamJapScreen() {
   } = useJapStore();
 
   const { triggerLight, triggerRoundComplete } = useHaptics(hapticsEnabled);
+  const [roundBanner, setRoundBanner] = useState<number | null>(null);
   const activeMantra = DEFAULT_MANTRAS.find((m) => m.id === mantraId) || DEFAULT_MANTRAS[0];
   const mala = calculateMalaState(japCount, japCount);
+
+  useEffect(() => {
+    if (roundBanner === null) return;
+    const timer = setTimeout(() => setRoundBanner(null), 3200);
+    return () => clearTimeout(timer);
+  }, [roundBanner]);
 
   const handleIncrement = useCallback(() => {
     const { accepted, justCompletedRound } = increment();
     if (!accepted) return;
     if (justCompletedRound) {
       triggerRoundComplete();
+      setRoundBanner(Math.floor((japCount + 1) / 108));
     } else {
       triggerLight();
     }
@@ -74,6 +86,9 @@ export default function NaamJapScreen() {
             <Pressable
               key={m.id}
               onPress={() => void selectMantra(m.id)}
+              accessibilityRole="button"
+              accessibilityLabel={`Select mantra ${m.label}`}
+              accessibilityState={{ selected: active }}
               style={[
                 styles.mantraChip,
                 {
@@ -95,6 +110,13 @@ export default function NaamJapScreen() {
         })}
       </ScrollView>
 
+      {roundBanner !== null ? (
+        <StatusBanner
+          variant="success"
+          message={`108 Beads Completed! Mala #${roundBanner} offered at Shri Radha's feet.`}
+        />
+      ) : null}
+
       {/* Main Counter */}
       <View style={styles.centerBlock}>
         <JapCounter
@@ -112,6 +134,8 @@ export default function NaamJapScreen() {
         onReset={reset}
       />
 
+      <LotusDivider />
+
       {/* Progress Summary */}
       <JapProgress
         todayCount={todayCount}
@@ -120,17 +144,14 @@ export default function NaamJapScreen() {
       />
 
       {/* 108-Bead Virtual Mala */}
-      <View
-        style={[
-          styles.malaCard,
-          { backgroundColor: palette.card, borderColor: palette.border },
-        ]}
-      >
+      <DevotionalCard style={styles.malaCard}>
         <VirtualMala currentBead={mala.currentBead} completedRounds={completedRounds} />
-      </View>
+      </DevotionalCard>
 
       <Pressable
         onPress={() => void handleSaveOnline()}
+        accessibilityRole="button"
+        accessibilityLabel="Save Records to Account"
         style={[
           styles.syncButton,
           { backgroundColor: palette.card, borderColor: palette.secondary },
@@ -180,6 +201,22 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
   },
+  roundBanner: {
+    width: '100%',
+    backgroundColor: '#E6F2EF',
+    borderColor: theme.colors.peacockGreen,
+    borderWidth: 1,
+    borderRadius: theme.radius.md,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    alignItems: 'center',
+  },
+  roundBannerText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: theme.colors.peacockGreen,
+    textAlign: 'center',
+  },
   centerBlock: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -191,6 +228,11 @@ const styles = StyleSheet.create({
     padding: 14,
     width: '100%',
     alignItems: 'center',
+    shadowColor: theme.colors.darkBrown,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    elevation: 2,
   },
   volumeNote: {
     fontSize: 11,

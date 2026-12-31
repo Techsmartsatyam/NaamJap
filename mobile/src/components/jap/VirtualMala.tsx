@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { useThemeStore } from '../../theme/themeStore';
 import { MALA_BEAD_COUNT } from '../../utils/constants';
@@ -14,9 +14,10 @@ export const VirtualMala = React.memo(function VirtualMala({
   completedRounds,
 }: VirtualMalaProps) {
   const palette = useThemeStore((s) => s.palette);
-  const size = 216;
+  const { width } = useWindowDimensions();
+  const size = Math.min(250, Math.max(200, Math.round(width * 0.58)));
   const center = size / 2;
-  const radius = 88;
+  const radius = Math.round(size * 0.41);
 
   const beads = useMemo(() => {
     return Array.from({ length: MALA_BEAD_COUNT }, (_, i) => {

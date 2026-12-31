@@ -6,6 +6,17 @@ export const registerSchema = z.object({
   password: z.string().min(6).max(100),
 });
 
+export const googleAuthSchema = z
+  .object({
+    idToken: z.string().min(10).optional(),
+    code: z.string().min(4).optional(),
+    codeVerifier: z.string().min(10).optional(),
+    redirectUri: z.string().url().optional(),
+  })
+  .refine((data) => Boolean(data.idToken || (data.code && data.codeVerifier && data.redirectUri)), {
+    message: 'Provide either idToken (native) or code, codeVerifier, and redirectUri (web PKCE)',
+  });
+
 export const loginSchema = z.object({
   email: z.string().trim().email().optional(),
   password: z.string().min(1).optional(),

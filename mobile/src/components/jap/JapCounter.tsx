@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions } from 'react-native';
 import { useThemeStore } from '../../theme/themeStore';
 
 interface JapCounterProps {
@@ -16,6 +16,8 @@ export function JapCounter({
   onIncrement,
 }: JapCounterProps) {
   const palette = useThemeStore((s) => s.palette);
+  const { width } = useWindowDimensions();
+  const circleSize = Math.min(220, Math.max(176, Math.round(width * 0.52)));
 
   return (
     <Pressable
@@ -25,6 +27,9 @@ export function JapCounter({
       style={({ pressed }) => [
         styles.circle,
         {
+          width: circleSize,
+          height: circleSize,
+          borderRadius: circleSize / 2,
           backgroundColor: pressed ? palette.cardAlt : palette.card,
           borderColor: palette.primary,
           shadowColor: palette.text,
@@ -41,16 +46,13 @@ export function JapCounter({
 
 const styles = StyleSheet.create({
   circle: {
-    width: 186,
-    height: 186,
-    borderRadius: 93,
     borderWidth: 3.5,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.12,
+    shadowRadius: 10,
+    elevation: 5,
   },
   circlePressed: {
     transform: [{ scale: 0.96 }],
